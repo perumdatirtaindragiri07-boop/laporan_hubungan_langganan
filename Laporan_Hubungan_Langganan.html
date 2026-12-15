@@ -1,0 +1,2443 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SISTEM PELAPORAN HUBUNGAN LANGGANAN - PERUMDA TIRTA INDRAGIRI</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- SheetJS untuk baca/export Excel langsung di browser -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <!-- Chart.js untuk grafik eksekutif -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    body {
+      font-family: 'Verdana', 'Segoe UI', Tahoma, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    .uppercase-input {
+      text-transform: uppercase;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #e2e8f0; }
+    ::-webkit-scrollbar-thumb { background: #1e40af; border-radius: 4px; }
+
+    /* Warna Khusus Masing-Masing Golongan Tarif */
+    .tarif-nna { background-color: #e0f2fe !important; color: #0369a1 !important; border-color: #7dd3fc !important; }
+    .tarif-nnb { background-color: #dbeafe !important; color: #1d4ed8 !important; border-color: #93c5fd !important; }
+    .tarif-na  { background-color: #fef3c7 !important; color: #b45309 !important; border-color: #fcd34d !important; }
+    .tarif-nb  { background-color: #ffedd5 !important; color: #c2410c !important; border-color: #fdba74 !important; }
+    .tarif-nc  { background-color: #ffe4e6 !important; color: #be123c !important; border-color: #fda4af !important; }
+    .tarif-so  { background-color: #d1fae5 !important; color: #047857 !important; border-color: #6ee7b7 !important; }
+    .tarif-in  { background-color: #f3e8ff !important; color: #7e22ce !important; border-color: #d8b4fe !important; }
+
+    .row-tarif-nna { background-color: #f0f9ff; }
+    .row-tarif-nnb { background-color: #eff6ff; }
+    .row-tarif-na  { background-color: #fffbeb; }
+    .row-tarif-nb  { background-color: #fff7ed; }
+    .row-tarif-nc  { background-color: #fff1f2; }
+    .row-tarif-so  { background-color: #ecfdf5; }
+    .row-tarif-in  { background-color: #faf5ff; }
+
+    /* Pengaturan Cetak Resmi F4 (215mm x 330mm) */
+    @media print {
+      @page {
+        size: 215mm 330mm;
+        margin: 10mm 11mm 12mm 11mm;
+      }
+      body {
+        background: #ffffff !important;
+        font-family: 'Verdana', sans-serif !important;
+        font-size: 8.5pt !important;
+        color: #000000 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-only {
+        display: block !important;
+      }
+      .print-container {
+        box-shadow: none !important;
+        border: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        width: 100% !important;
+      }
+      table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        font-size: 7.5pt !important;
+      }
+      th, td {
+        border: 1px solid #000000 !important;
+        padding: 3px 4px !important;
+        color: #000000 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      th {
+        background-color: #e2e8f0 !important;
+      }
+      tr.total-row td {
+        background-color: #f1f5f9 !important;
+        font-weight: bold !important;
+      }
+    }
+    .print-only {
+      display: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOP NAVBAR (NO PRINT) -->
+  <header class="no-print bg-gradient-to-r from-blue-950 via-blue-900 to-sky-800 text-white shadow-lg sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <!-- LOGO PERUMDA TIRTA INDRAGIRI -->
+        <div class="relative group w-14 h-14 rounded-2xl bg-white p-1.5 flex items-center justify-center shadow-md border-2 border-sky-200/80 shrink-0 overflow-hidden">
+          <img id="navbarLogo" alt="Logo Perumda Tirta Indragiri" class="w-full h-full object-contain" />
+          <label title="Ganti File Logo (PNG/JPG)" class="absolute inset-0 bg-blue-950/80 text-white text-[8.5px] font-bold opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center cursor-pointer transition text-center leading-tight px-1">
+            <i data-lucide="camera" class="w-3.5 h-3.5 mb-0.5"></i>
+            <span>UBAH LOGO</span>
+            <input type="file" id="logoUploadInput" accept="image/*" class="hidden" onchange="handleLogoUpload(event)" />
+          </label>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm md:text-base font-bold tracking-wide uppercase">PERUMDA TIRTA INDRAGIRI</h1>
+            <span class="hidden sm:inline-block text-[10px] bg-sky-500/30 border border-sky-300/40 px-2 py-0.5 rounded-full font-semibold">KAB. INDRAGIRI HILIR</span>
+          </div>
+          <p class="text-[11px] text-sky-200 uppercase tracking-wider">SISTEM PELAPORAN BAGIAN HUBUNGAN LANGGANAN</p>
+          <p id="statusContinuityBadge" class="text-[10px] text-emerald-300 font-semibold mt-0.5 flex items-center gap-1">
+            <i data-lucide="link" class="w-3 h-3"></i>
+            <span>TERHUBUNG DENGAN SALDO AKHIR BULAN SEBELUMNYA</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- Kontrol Periode, Kesinambungan Bulan, Import/Export & Cetak -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="flex items-center bg-blue-950/70 border border-blue-600 rounded-lg px-2.5 py-1.5 text-xs">
+          <i data-lucide="calendar" class="w-3.5 h-3.5 text-sky-300 mr-1.5"></i>
+          <select id="periodeBulan" onchange="switchMonthArchive()" class="bg-transparent text-white font-bold uppercase focus:outline-none cursor-pointer">
+            <option value="JANUARI" class="text-slate-900">JANUARI</option>
+            <option value="FEBRUARI" class="text-slate-900">FEBRUARI</option>
+            <option value="MARET" class="text-slate-900">MARET</option>
+            <option value="APRIL" class="text-slate-900">APRIL</option>
+            <option value="MEI" class="text-slate-900">MEI</option>
+            <option value="JUNI" class="text-slate-900">JUNI</option>
+            <option value="JULI" class="text-slate-900">JULI</option>
+            <option value="AGUSTUS" class="text-slate-900">AGUSTUS</option>
+            <option value="SEPTEMBER" class="text-slate-900">SEPTEMBER</option>
+            <option value="OKTOBER" class="text-slate-900">OKTOBER</option>
+            <option value="NOPEMBER" selected class="text-slate-900">NOPEMBER</option>
+            <option value="DESEMBER" class="text-slate-900">DESEMBER</option>
+          </select>
+          <input id="periodeTahun" type="number" value="2026" onchange="switchMonthArchive()" class="w-14 ml-1 bg-transparent text-white font-bold focus:outline-none" />
+        </div>
+
+        <button onclick="rolloverToNextMonth()" title="Tutup Buku Bulan Ini & Bawa Saldo Akhir SR ke Bulan Berikutnya" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-3 py-2 rounded-lg shadow flex items-center gap-1.5 transition">
+          <i data-lucide="arrow-right-circle" class="w-4 h-4"></i>
+          <span>LANJUT BULAN BERIKUTNYA</span>
+        </button>
+
+        <label class="cursor-pointer bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-2 rounded-lg shadow flex items-center gap-1.5 transition">
+          <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+          <span>IMPOR EXCEL</span>
+          <input type="file" id="excelInput" accept=".xlsx,.xls" class="hidden" onchange="handleExcelUpload(event)" />
+        </label>
+
+        <button onclick="exportCurrentExcel()" class="bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold px-3 py-2 rounded-lg shadow flex items-center gap-1.5 transition">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span>EKSPOR</span>
+        </button>
+
+        <button onclick="window.print()" class="bg-white text-blue-950 hover:bg-sky-50 text-xs font-bold px-3.5 py-2 rounded-lg shadow flex items-center gap-1.5 transition">
+          <i data-lucide="printer" class="w-4 h-4"></i>
+          <span>CETAK F4</span>
+        </button>
+
+        <button onclick="openSettingsModal()" title="Pengaturan Pejabat Penandatangan & Tanggal Cetak" class="bg-blue-950/70 hover:bg-sky-700 text-sky-200 hover:text-white border border-blue-700 text-xs font-bold p-2 rounded-lg transition">
+          <i data-lucide="settings" class="w-4 h-4"></i>
+        </button>
+
+        <button onclick="resetAllData()" title="Reset ke Data Default Nopember 2026" class="bg-blue-950/70 hover:bg-rose-700 text-sky-200 hover:text-white border border-blue-700 text-xs font-bold p-2 rounded-lg transition">
+          <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- NAVIGATION TABS (16 MODUL) -->
+    <div class="bg-blue-950/90 border-t border-blue-800/80">
+      <div class="max-w-7xl mx-auto px-4 overflow-x-auto">
+        <nav id="navTabs" class="flex space-x-1 py-2 text-[11px] font-bold whitespace-nowrap"></nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-5">
+    <!-- KOP SURAT RESMI (HANYA MUNCUL SAAT PRINT F4) -->
+    <div class="print-only mb-3">
+      <div class="flex items-center justify-center gap-4 border-b-2 border-black pb-2">
+        <img id="printLogo" alt="Logo Perumda Tirta Indragiri" style="width: 2.0cm; height: 2.0cm; object-fit: contain; flex-shrink: 0;" />
+        <div class="text-center">
+          <h2 class="text-sm font-bold uppercase tracking-wide">PERUSAHAAN UMUM DAERAH AIR MINUM TIRTA INDRAGIRI</h2>
+          <p class="text-xs font-bold uppercase">KABUPATEN INDRAGIRI HILIR</p>
+          <p class="text-[9px]">JL. M. BOYA NO. 07 TEMBILAHAN - RIAU | SLOGAN: "SENYUM PELANGGAN ADALAH SENYUM KAMI JUGA"</p>
+        </div>
+      </div>
+      <div class="mt-2.5 text-center">
+        <h3 id="printReportTitle" class="text-xs font-bold uppercase underline">LAPORAN POSISI LANGGANAN</h3>
+        <p id="printReportPeriod" class="text-[9.5px] font-bold uppercase mt-0.5">BULAN : NOPEMBER 2026</p>
+      </div>
+    </div>
+
+    <!-- TOOLBAR AKSI MODUL (NO PRINT) -->
+    <div id="moduleToolbar" class="no-print mb-5 flex flex-wrap items-center justify-between gap-3 bg-white p-3.5 rounded-xl shadow-sm border border-slate-200">
+      <div>
+        <div class="flex items-center gap-2">
+          <h2 id="activeModuleTitle" class="text-sm md:text-base font-bold text-blue-950 uppercase">DASHBOARD EKSEKUTIF HUBUNGAN LANGGANAN</h2>
+          <span id="moduleSignerTag" class="text-[10px] bg-blue-50 text-blue-800 border border-blue-200 px-2 py-0.5 rounded font-bold uppercase">TTD: KABAG & DIREKTUR</span>
+        </div>
+        <p id="activeModuleSubtitle" class="text-xs text-slate-500 mt-0.5">RINGKASAN KINERJA PELAYANAN, POSISI SAMBUNGAN, DAN PENJUALAN AIR</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <div id="filterWilayahWrapper" class="hidden">
+          <select id="filterWilayah" onchange="renderActiveTab()" class="text-xs font-bold uppercase border border-slate-300 rounded-lg px-2.5 py-2 bg-slate-50 text-slate-700 focus:outline-none focus:border-blue-600">
+            <option value="ALL">SEMUA WILAYAH</option>
+          </select>
+        </div>
+        <div id="searchWrapper" class="relative hidden">
+          <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5"></i>
+          <input type="text" id="searchInput" oninput="renderActiveTab()" placeholder="CARI NAMA / REGISTER / ALAMAT..." class="uppercase-input pl-8 pr-3 py-1.5 text-xs border border-slate-300 rounded-lg bg-slate-50 focus:outline-none focus:border-blue-600 w-56" />
+        </div>
+        <button id="btnAddRecord" onclick="openFormModal()" class="hidden bg-blue-800 hover:bg-blue-700 text-white text-xs font-bold px-3.5 py-2 rounded-lg shadow-sm flex items-center gap-1.5 transition">
+          <i data-lucide="plus-circle" class="w-4 h-4"></i>
+          <span>INPUT DATA BARU</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- DYNAMIC VIEWPORT -->
+    <div id="appViewport" class="print-container"></div>
+
+    <!-- BLOK TANDA TANGAN RESMI (HANYA MUNCUL SAAT PRINT F4) -->
+    <div id="printSignatureBlock" class="print-only mt-5 text-[8.5pt]">
+      <div class="grid grid-cols-2 gap-8 text-center">
+        <div>
+          <p class="invisible">Tembilahan, Tanggal</p>
+          <p>Diketahui Oleh,</p>
+          <p id="printOrgKiri" class="font-bold">PERUMDA TIRTA INDRAGIRI</p>
+          <p id="printSubOrgKiri" class="font-bold">Kab. Indragiri Hilir</p>
+          <div class="h-14"></div>
+          <p id="printNamaKiri" class="font-bold underline">Ir. AHMAD HAFIZ</p>
+          <p id="printJabatanKiri" class="font-bold">Direktur</p>
+        </div>
+        <div>
+          <p>Tembilahan, <span id="printTanggalTTD">10 Desember 2026</span></p>
+          <p>Dibuat Oleh,</p>
+          <p id="printJabatanKanan" class="font-bold">Kabag Hubungan Langganan</p>
+          <p class="invisible">Spacer</p>
+          <div class="h-14"></div>
+          <p id="printNamaKanan" class="font-bold underline">MUSMULIADI, S.Mn</p>
+          <p id="printNikKanan">NIK. 04 00 28</p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- FOOTER (NO PRINT) -->
+  <footer class="no-print bg-white border-t border-slate-200 py-3 px-4 mt-8 text-center text-[11px] text-slate-500 flex items-center justify-center gap-2.5">
+    <img id="footerLogo" alt="Logo Perumda Tirta Indragiri" class="w-6 h-6 object-contain shrink-0" />
+    <span><strong class="text-blue-900">PERUMDA AIR MINUM TIRTA INDRAGIRI</strong> — BAGIAN HUBUNGAN LANGGANAN | <em class="italic">"SENYUM PELANGGAN ADALAH SENYUM KAMI JUGA"</em></span>
+  </footer>
+
+  <!-- MODAL INPUT / EDIT DATA -->
+  <div id="addModal" class="no-print fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200">
+      <div class="bg-blue-900 text-white px-5 py-3.5 flex items-center justify-between">
+        <h3 id="modalTitle" class="text-xs font-bold uppercase tracking-wider">TAMBAH DATA LAPORAN</h3>
+        <button onclick="closeAddModal()" class="text-white/80 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="dynamicForm" onsubmit="saveRecord(event)" class="p-5 space-y-3 max-h-[75vh] overflow-y-auto text-xs"></form>
+    </div>
+  </div>
+
+  <!-- MODAL PENGATURAN PEJABAT & TANGGAL CETAK -->
+  <div id="settingsModal" class="no-print fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200">
+      <div class="bg-blue-950 text-white px-5 py-3.5 flex items-center justify-between">
+        <h3 class="text-xs font-bold uppercase tracking-wider">PENGATURAN OTORISASI & TANGGAL CETAK</h3>
+        <button onclick="closeSettingsModal()" class="text-white/80 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="saveSettings(event)" class="p-5 space-y-3 text-xs">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">TANGGAL TANDA TANGAN LAPORAN (TEMBILAHAN)</label>
+          <input type="text" id="setTglCetak" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-semibold" />
+        </div>
+        <div class="grid grid-cols-2 gap-3 pt-2 border-t">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">NAMA DIREKTUR (DIKETAHUI)</label>
+            <input type="text" id="setNamaDirektur" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-semibold" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">JABATAN PIMPINAN</label>
+            <input type="text" id="setJabatanDirektur" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-semibold" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3 pt-2 border-t">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">KABAG HUBUNGAN LANGGANAN</label>
+            <input type="text" id="setNamaKabag" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-semibold" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">NIK KABAG HUB. LANGGANAN</label>
+            <input type="text" id="setNikKabag" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-semibold" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3 pt-2 border-t">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">KASUBBAG HUMAS & PEMASARAN</label>
+            <input type="text" id="setNamaHumas" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-semibold" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">NIK HUMAS & PEMASARAN</label>
+            <input type="text" id="setNikHumas" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-semibold" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3 pt-2 border-t">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">KASUBBAG PELAYANAN</label>
+            <input type="text" id="setNamaPelayanan" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-semibold" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">NIK PELAYANAN</label>
+            <input type="text" id="setNikPelayanan" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-semibold" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3 pt-2 border-t">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">KASUBBAG PEMBACA METER</label>
+            <input type="text" id="setNamaBacaMeter" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-semibold" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">NIK PEMBACA METER</label>
+            <input type="text" id="setNikBacaMeter" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-semibold" />
+          </div>
+        </div>
+        <div class="pt-3 flex justify-end gap-2 border-t">
+          <button type="button" onclick="closeSettingsModal()" class="px-4 py-2 rounded-lg border border-slate-300 font-bold text-slate-600">BATAL</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-blue-900 text-white font-bold">SIMPAN PENGATURAN</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 0. LOGO RESMI PERUMDA TIRTA INDRAGIRI
+    // =========================================================================
+    const DEFAULT_PERUMDA_SVG = `
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+        <defs>
+          <linearGradient id="bgShield" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#0c4a6e"/>
+            <stop offset="50%" stop-color="#0369a1"/>
+            <stop offset="100%" stop-color="#0284c7"/>
+          </linearGradient>
+          <linearGradient id="waterDrop" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#e0f2fe"/>
+            <stop offset="45%" stop-color="#38bdf8"/>
+            <stop offset="100%" stop-color="#1d4ed8"/>
+          </linearGradient>
+          <linearGradient id="goldRing" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#fde047"/>
+            <stop offset="50%" stop-color="#eab308"/>
+            <stop offset="100%" stop-color="#ca8a04"/>
+          </linearGradient>
+        </defs>
+        <circle cx="120" cy="120" r="112" fill="#ffffff" stroke="url(#goldRing)" stroke-width="5"/>
+        <circle cx="120" cy="120" r="103" fill="url(#bgShield)"/>
+        <circle cx="120" cy="120" r="97" fill="none" stroke="#bae6fd" stroke-width="1.5" stroke-dasharray="4 3"/>
+        <path id="topTextArc" d="M 34,120 A 86,86 0 1,1 206,120" fill="none"/>
+        <text fill="#ffffff" font-family="Verdana, sans-serif" font-size="13.5" font-weight="bold" letter-spacing="1.6">
+          <textPath href="#topTextArc" startOffset="50%" text-anchor="middle">PERUMDA TIRTA INDRAGIRI</textPath>
+        </text>
+        <path d="M120 44 C120 44 76 96 76 128 C76 152.3 95.7 172 120 172 C144.3 172 164 152.3 164 128 C164 96 120 44 120 44 Z" fill="url(#waterDrop)" stroke="#ffffff" stroke-width="3"/>
+        <path d="M103 86 C93 102 89 116 91 131" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity="0.85"/>
+        <path d="M72 132 Q96 120 120 132 T168 132" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>
+        <path d="M76 145 Q98 134 120 145 T164 145" fill="none" stroke="#bae6fd" stroke-width="4" stroke-linecap="round"/>
+        <rect x="38" y="176" width="164" height="24" rx="12" fill="url(#goldRing)" stroke="#ffffff" stroke-width="2"/>
+        <text x="120" y="192" text-anchor="middle" fill="#0f172a" font-family="Verdana, sans-serif" font-size="10.5" font-weight="bold" letter-spacing="0.8">KAB. INDRAGIRI HILIR</text>
+      </svg>
+    `.trim();
+
+    const DEFAULT_LOGO_URI = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(DEFAULT_PERUMDA_SVG);
+    const LOGO_STORAGE_KEY = "PERUMDA_TIRTA_INDRAGIRI_CUSTOM_LOGO";
+
+    function applyLogo(uri) {
+      const logoSrc = uri || DEFAULT_LOGO_URI;
+      document.getElementById("navbarLogo").src = logoSrc;
+      document.getElementById("printLogo").src = logoSrc;
+      document.getElementById("footerLogo").src = logoSrc;
+    }
+
+    function handleLogoUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try { localStorage.setItem(LOGO_STORAGE_KEY, e.target.result); } catch (err) {}
+        applyLogo(e.target.result);
+      };
+      reader.readAsDataURL(file);
+    }
+    applyLogo(localStorage.getItem(LOGO_STORAGE_KEY));
+
+    // =========================================================================
+    // 1. KONSTANTA DAERAH, GOLONGAN, BULAN & PEJABAT PENANDATANGAN
+    // =========================================================================
+    const BULAN_LIST = ["JANUARI", "FEBRUARI", "MARET", "APRIL", "MEI", "JUNI", "JULI", "AGUSTUS", "SEPTEMBER", "OKTOBER", "NOPEMBER", "DESEMBER"];
+    const BULAN_SHORT = ["JAN", "FEB", "MAR", "APR", "MEI", "JUN", "JUL", "AGS", "SEP", "OKT", "NOP", "DES"];
+
+    const DAERAH_LIST = [
+      { no: 1, nama: "TEMBILAHAN", statusOperasional: "AKTIF" },
+      { no: 2, nama: "SUNGAI GUNTUNG", statusOperasional: "AKTIF" },
+      { no: 3, nama: "SUNGAI SALAK", statusOperasional: "AKTIF" },
+      { no: 4, nama: "TELUK PINANG", statusOperasional: "AKTIF" },
+      { no: 5, nama: "PULAU KIJANG", statusOperasional: "AKTIF" },
+      { no: 6, nama: "SAPAT", statusOperasional: "TIDAK_AKTIF" },
+      { no: 7, nama: "SUNGAI PIRING", statusOperasional: "TIDAK_AKTIF" },
+      { no: 8, nama: "KUALA LAHANG", statusOperasional: "TIDAK_AKTIF" },
+      { no: 9, nama: "MANDAH", statusOperasional: "TIDAK_AKTIF" },
+      { no: 10, nama: "ENOK", statusOperasional: "AKTIF" },
+      { no: 11, nama: "CONCONG LUAR", statusOperasional: "AKTIF" },
+      { no: 12, nama: "LINTAS ENOK", statusOperasional: "AKTIF" },
+      { no: 13, nama: "PERIGI RAJA", statusOperasional: "AKTIF" },
+      { no: 14, nama: "PELANGIRAN", statusOperasional: "AKTIF" },
+      { no: 15, nama: "SUNGAI BERINGIN", statusOperasional: "AKTIF" },
+      { no: 16, nama: "KEMPAS JAYA", statusOperasional: "AKTIF" },
+      { no: 17, nama: "SELENSEN", statusOperasional: "AKTIF" },
+      { no: 18, nama: "SUNGAI BATANG", statusOperasional: "AKTIF" },
+      { no: 19, nama: "PULAU PALAS", statusOperasional: "AKTIF" },
+      { no: 20, nama: "KOTABARU", statusOperasional: "TIDAK_AKTIF" },
+      { no: 21, nama: "KUALA ENOK", statusOperasional: "TIDAK_AKTIF" },
+      { no: 22, nama: "PULAU BURUNG", statusOperasional: "TIDAK_AKTIF" },
+      { no: 23, nama: "PEKAN KAMIS", statusOperasional: "AKTIF" },
+      { no: 24, nama: "PENGALEHAN KERITANG", statusOperasional: "TIDAK_AKTIF" }
+    ];
+
+    const GOLONGAN_LIST = [
+      { kode: "NN.A", singkat: "NNA", nama: "Non Niaga A", kategori: "DOMESTIK", badgeClass: "tarif-nna", rowClass: "row-tarif-nna" },
+      { kode: "NN.B", singkat: "NNB", nama: "Non Niaga B", kategori: "DOMESTIK", badgeClass: "tarif-nnb", rowClass: "row-tarif-nnb" },
+      { kode: "N.A",  singkat: "NA",  nama: "Niaga A",     kategori: "NON_DOMESTIK", badgeClass: "tarif-na", rowClass: "row-tarif-na" },
+      { kode: "N.B",  singkat: "NB",  nama: "Niaga B",     kategori: "NON_DOMESTIK", badgeClass: "tarif-nb", rowClass: "row-tarif-nb" },
+      { kode: "N.C",  singkat: "NC",  nama: "Niaga C",     kategori: "NON_DOMESTIK", badgeClass: "tarif-nc", rowClass: "row-tarif-nc" },
+      { kode: "SO",   singkat: "SOSIAL", nama: "Sosial / HU / KU", kategori: "DOMESTIK", badgeClass: "tarif-so", rowClass: "row-tarif-so" },
+      { kode: "IN",   singkat: "INDUSTRI", nama: "Industri", kategori: "NON_DOMESTIK", badgeClass: "tarif-in", rowClass: "row-tarif-in" }
+    ];
+
+    function getGolMeta(kode) {
+      return GOLONGAN_LIST.find(g => g.kode === kode) || {
+        kode: kode || "-",
+        singkat: kode || "-",
+        nama: kode || "-",
+        badgeClass: "bg-slate-100 text-slate-700 border-slate-300",
+        rowClass: ""
+      };
+    }
+
+    function renderGolBadge(kode) {
+      const m = getGolMeta(kode);
+      return `<span class="inline-block px-2 py-0.5 rounded border text-[10px] font-extrabold uppercase ${m.badgeClass}">${m.singkat}</span>`;
+    }
+
+    const DEFAULT_SIGNERS = {
+      tglCetak: "10 Desember 2026",
+      namaDirektur: "Ir. AHMAD HAFIZ",
+      jabatanDirektur: "Direktur",
+      namaKabag: "MUSMULIADI, S.Mn",
+      nikKabag: "NIK. 04 00 28",
+      namaHumas: "A S B O N",
+      nikHumas: "NIK. 04 00 89",
+      namaPelayanan: "SAFARI",
+      nikPelayanan: "NIK. 04 00 32",
+      namaBacaMeter: "ZULHENDRA, SE",
+      nikBacaMeter: "NIK. 04 00 81"
+    };
+
+    // =========================================================================
+    // 2. DATA AWAL LENGKAP DARI FILE EXCEL LAPORAN NOPEMBER 2026
+    // =========================================================================
+    function buildDefaultMonthData() {
+      const posisiSrAwal = {
+        "TEMBILAHAN":        { "NN.A": 163, "NN.B": 6041, "N.A": 281, "N.B": 18, "N.C": 1102, "SO": 40, "IN": 1 },
+        "SUNGAI GUNTUNG":    { "NN.A": 0,   "NN.B": 743,  "N.A": 49,  "N.B": 2,  "N.C": 111,  "SO": 9,  "IN": 0 },
+        "SUNGAI SALAK":      { "NN.A": 0,   "NN.B": 556,  "N.A": 0,   "N.B": 4,  "N.C": 10,   "SO": 2,  "IN": 0 },
+        "TELUK PINANG":      { "NN.A": 0,   "NN.B": 137,  "N.A": 3,   "N.B": 0,  "N.C": 0,    "SO": 0,  "IN": 0 },
+        "PULAU KIJANG":      { "NN.A": 0,   "NN.B": 210,  "N.A": 2,   "N.B": 0,  "N.C": 20,   "SO": 0,  "IN": 0 },
+        "SAPAT":             { "NN.A": 0,   "NN.B": 218,  "N.A": 0,   "N.B": 0,  "N.C": 0,    "SO": 2,  "IN": 0 },
+        "SUNGAI PIRING":     { "NN.A": 0,   "NN.B": 327,  "N.A": 10,  "N.B": 0,  "N.C": 8,    "SO": 0,  "IN": 0 },
+        "KUALA LAHANG":      { "NN.A": 0,   "NN.B": 99,   "N.A": 0,   "N.B": 0,  "N.C": 5,    "SO": 0,  "IN": 0 },
+        "MANDAH":            { "NN.A": 0,   "NN.B": 605,  "N.A": 18,  "N.B": 0,  "N.C": 17,   "SO": 8,  "IN": 0 },
+        "ENOK":              { "NN.A": 0,   "NN.B": 158,  "N.A": 2,   "N.B": 1,  "N.C": 0,    "SO": 2,  "IN": 0 },
+        "CONCONG LUAR":      { "NN.A": 0,   "NN.B": 135,  "N.A": 0,   "N.B": 0,  "N.C": 0,    "SO": 0,  "IN": 0 },
+        "LINTAS ENOK":       { "NN.A": 0,   "NN.B": 28,   "N.A": 0,   "N.B": 0,  "N.C": 0,    "SO": 0,  "IN": 0 },
+        "PERIGI RAJA":       { "NN.A": 26,  "NN.B": 38,   "N.A": 0,   "N.B": 0,  "N.C": 3,    "SO": 2,  "IN": 0 },
+        "PELANGIRAN":        { "NN.A": 0,   "NN.B": 99,   "N.A": 0,   "N.B": 0,  "N.C": 21,   "SO": 0,  "IN": 0 },
+        "SUNGAI BERINGIN":   { "NN.A": 0,   "NN.B": 286,  "N.A": 0,   "N.B": 0,  "N.C": 4,    "SO": 3,  "IN": 0 },
+        "KEMPAS JAYA":       { "NN.A": 8,   "NN.B": 607,  "N.A": 5,   "N.B": 40, "N.C": 9,    "SO": 6,  "IN": 0 },
+        "SELENSEN":          { "NN.A": 0,   "NN.B": 566,  "N.A": 0,   "N.B": 0,  "N.C": 25,   "SO": 14, "IN": 0 },
+        "SUNGAI BATANG":     { "NN.A": 0,   "NN.B": 61,   "N.A": 5,   "N.B": 0,  "N.C": 0,    "SO": 1,  "IN": 0 },
+        "PULAU PALAS":       { "NN.A": 6,   "NN.B": 191,  "N.A": 0,   "N.B": 0,  "N.C": 0,    "SO": 0,  "IN": 0 },
+        "KOTABARU":          { "NN.A": 93,  "NN.B": 816,  "N.A": 62,  "N.B": 8,  "N.C": 174,  "SO": 8,  "IN": 0 },
+        "KUALA ENOK":        { "NN.A": 0,   "NN.B": 334,  "N.A": 0,   "N.B": 0,  "N.C": 8,    "SO": 2,  "IN": 0 },
+        "PULAU BURUNG":      { "NN.A": 0,   "NN.B": 219,  "N.A": 0,   "N.B": 0,  "N.C": 19,   "SO": 0,  "IN": 0 },
+        "PEKAN KAMIS":       { "NN.A": 3,   "NN.B": 170,  "N.A": 0,   "N.B": 0,  "N.C": 0,    "SO": 1,  "IN": 0 },
+        "PENGALEHAN KERITANG":{ "NN.A": 0,  "NN.B": 224,  "N.A": 0,   "N.B": 0,  "N.C": 0,    "SO": 0,  "IN": 0 }
+      };
+
+      const jualTarif = {
+        "TEMBILAHAN": {
+          "NN.A": { sr: 163, m3: 2266, rp: 9859500 },
+          "NN.B": { sr: 6048, m3: 86633, rp: 716990600 },
+          "N.A":  { sr: 285, m3: 5618, rp: 57010050 },
+          "N.B":  { sr: 17, m3: 375, rp: 4155300 },
+          "N.C":  { sr: 1098, m3: 17446, rp: 229837750 },
+          "SO":   { sr: 40, m3: 745, rp: 3579700 },
+          "IN":   { sr: 1, m3: 0, rp: 30000 }
+        },
+        "SUNGAI SALAK": {
+          "NN.A": { sr: 0, m3: 0, rp: 0 },
+          "NN.B": { sr: 548, m3: 6900, rp: 53571200 },
+          "N.A":  { sr: 0, m3: 0, rp: 0 },
+          "N.B":  { sr: 4, m3: 68, rp: 664000 },
+          "N.C":  { sr: 10, m3: 99, rp: 1006500 },
+          "SO":   { sr: 2, m3: 10, rp: 45000 },
+          "IN":   { sr: 0, m3: 0, rp: 0 }
+        },
+        "TELUK PINANG": {
+          "NN.A": { sr: 0, m3: 0, rp: 0 },
+          "NN.B": { sr: 137, m3: 1136, rp: 8834100 },
+          "N.A":  { sr: 3, m3: 30, rp: 237000 },
+          "N.B":  { sr: 0, m3: 0, rp: 0 },
+          "N.C":  { sr: 0, m3: 0, rp: 0 },
+          "SO":   { sr: 0, m3: 0, rp: 0 },
+          "IN":   { sr: 0, m3: 0, rp: 0 }
+        },
+        "PULAU KIJANG": {
+          "NN.A": { sr: 0, m3: 0, rp: 0 },
+          "NN.B": { sr: 211, m3: 1391, rp: 13631850 },
+          "N.A":  { sr: 2, m3: 0, rp: 60000 },
+          "N.B":  { sr: 0, m3: 0, rp: 0 },
+          "N.C":  { sr: 20, m3: 68, rp: 1154900 },
+          "SO":   { sr: 0, m3: 0, rp: 0 },
+          "IN":   { sr: 0, m3: 0, rp: 0 }
+        },
+        "ENOK": {
+          "NN.A": { sr: 0, m3: 0, rp: 0 },
+          "NN.B": { sr: 158, m3: 1418, rp: 6435200 },
+          "N.A":  { sr: 2, m3: 15, rp: 75000 },
+          "N.B":  { sr: 1, m3: 15, rp: 82500 },
+          "N.C":  { sr: 0, m3: 0, rp: 0 },
+          "SO":   { sr: 2, m3: 20, rp: 82000 },
+          "IN":   { sr: 0, m3: 0, rp: 0 }
+        },
+        "CONCONG LUAR": {
+          "NN.A": { sr: 0, m3: 0, rp: 0 },
+          "NN.B": { sr: 135, m3: 923, rp: 7912550 },
+          "N.A":  { sr: 0, m3: 0, rp: 0 },
+          "N.B":  { sr: 0, m3: 0, rp: 0 },
+          "N.C":  { sr: 0, m3: 0, rp: 0 },
+          "SO":   { sr: 0, m3: 0, rp: 0 },
+          "IN":   { sr: 0, m3: 0, rp: 0 }
+        },
+        "LINTAS ENOK": {
+          "NN.A": { sr: 0, m3: 0, rp: 0 },
+          "NN.B": { sr: 28, m3: 240, rp: 1776000 },
+          "N.A":  { sr: 0, m3: 0, rp: 0 },
+          "N.B":  { sr: 0, m3: 0, rp: 0 },
+          "N.C":  { sr: 0, m3: 0, rp: 0 },
+          "SO":   { sr: 0, m3: 0, rp: 0 },
+          "IN":   { sr: 0, m3: 0, rp: 0 }
+        },
+        "PERIGI RAJA": {
+          "NN.A": { sr: 26, m3: 201, rp: 794100 },
+          "NN.B": { sr: 38, m3: 294, rp: 1470000 },
+          "N.A":  { sr: 0, m3: 0, rp: 0 },
+          "N.B":  { sr: 0, m3: 0, rp: 0 },
+          "N.C":  { sr: 3, m3: 20, rp: 112000 },
+          "SO":   { sr: 2, m3: 18, rp: 67100 },
+          "IN":   { sr: 0, m3: 0, rp: 0 }
+        },
+        "PELANGIRAN": {
+          "NN.A": { sr: 0, m3: 0, rp: 0 },
+          "NN.B": { sr: 99, m3: 741, rp: 6048600 },
+          "N.A":  { sr: 0, m3: 0, rp: 0 },
+          "N.B":  { sr: 0, m3: 0, rp: 0 },
+          "N.C":  { sr: 21, m3: 172, rp: 1634000 },
+          "SO":   { sr: 0, m3: 0, rp: 0 },
+          "IN":   { sr: 0, m3: 0, rp: 0 }
+        },
+        "SUNGAI BERINGIN": {
+          "NN.A": { sr: 0, m3: 0, rp: 0 },
+          "NN.B": { sr: 286, m3: 3928, rp: 31135100 },
+          "N.A":  { sr: 0, m3: 0, rp: 0 },
+          "N.B":  { sr: 0, m3: 0, rp: 0 },
+          "N.C":  { sr: 4, m3: 65, rp: 685000 },
+          "SO":   { sr: 3, m3: 62, rp: 304000 },
+          "IN":   { sr: 0, m3: 0, rp: 0 }
+        },
+        "KEMPAS JAYA": {
+          "NN.A": { sr: 8, m3: 132, rp: 545000 },
+          "NN.B": { sr: 608, m3: 8405, rp: 66927700 },
+          "N.A":  { sr: 5, m3: 98, rp: 980000 },
+          "N.B":  { sr: 40, m3: 466, rp: 4627400 },
+          "N.C":  { sr: 9, m3: 121, rp: 1317600 },
+          "SO":   { sr: 6, m3: 200, rp: 880000 },
+          "IN":   { sr: 0, m3: 0, rp: 0 }
+        },
+        "SELENSEN": {
+          "NN.A": { sr: 0, m3: 0, rp: 0 },
+          "NN.B": { sr: 565, m3: 8768, rp: 69630250 },
+          "N.A":  { sr: 0, m3: 0, rp: 0 },
+          "N.B":  { sr: 0, m3: 0, rp: 0 },
+          "N.C":  { sr: 25, m3: 330, rp: 3917500 },
+          "SO":   { sr: 14, m3: 299, rp: 1135000 },
+          "IN":   { sr: 0, m3: 0, rp: 0 }
+        },
+        "SUNGAI BATANG": {
+          "NN.A": { sr: 0, m3: 0, rp: 0 },
+          "NN.B": { sr: 61, m3: 485, rp: 4030150 },
+          "N.A":  { sr: 5, m3: 50, rp: 520000 },
+          "N.B":  { sr: 0, m3: 0, rp: 0 },
+          "N.C":  { sr: 0, m3: 0, rp: 0 },
+          "SO":   { sr: 1, m3: 7, rp: 31300 },
+          "IN":   { sr: 0, m3: 0, rp: 0 }
+        },
+        "PULAU PALAS": {
+          "NN.A": { sr: 6, m3: 95, rp: 412000 },
+          "NN.B": { sr: 191, m3: 2048, rp: 15136150 },
+          "N.A":  { sr: 0, m3: 0, rp: 0 },
+          "N.B":  { sr: 0, m3: 0, rp: 0 },
+          "N.C":  { sr: 0, m3: 0, rp: 0 },
+          "SO":   { sr: 0, m3: 0, rp: 0 },
+          "IN":   { sr: 0, m3: 0, rp: 0 }
+        },
+        "PEKAN KAMIS": {
+          "NN.A": { sr: 3, m3: 195, rp: 1041000 },
+          "NN.B": { sr: 170, m3: 1737, rp: 13423300 },
+          "N.A":  { sr: 0, m3: 0, rp: 0 },
+          "N.B":  { sr: 0, m3: 0, rp: 0 },
+          "N.C":  { sr: 0, m3: 0, rp: 0 },
+          "SO":   { sr: 1, m3: 0, rp: 0 },
+          "IN":   { sr: 0, m3: 0, rp: 0 }
+        }
+      };
+
+      DAERAH_LIST.forEach(d => {
+        if (!jualTarif[d.nama]) {
+          jualTarif[d.nama] = {};
+          GOLONGAN_LIST.forEach(g => { jualTarif[d.nama][g.kode] = { sr: 0, m3: 0, rp: 0 }; });
+        }
+      });
+
+      return {
+        posisiSrAwal,
+        jualTarif,
+        catatanOperasional: {
+          "SUNGAI GUNTUNG": "Bulan Nopember 2026 tidak aktif (air kering)",
+          "KUALA LAHANG": "Not. Bulan Mei 2024 Pengoperasian Air Dihentikan."
+        },
+        sambBaru: [
+          { daerah: "TEMBILAHAN", nama: "SYAFRIANI", register: "10911", gol: "NN.B", alamat: "GG. ILAHI JL. SAPTA MARGA", tglBayar: "2026-11-02", setoran: 1644000, tglPasang: "2026-11-03", ket: "LUNAS" },
+          { daerah: "TEMBILAHAN", nama: "DEBI SISKA RIANTO. A", register: "10912", gol: "NN.B", alamat: "GG. MADRASAH / TL. BIRU", tglBayar: "2026-11-02", setoran: 1644000, tglPasang: "2026-11-03", ket: "LUNAS" },
+          { daerah: "TEMBILAHAN", nama: "KARIAWATI", register: "10913", gol: "NN.B", alamat: "GG. MADRASAH / TL. BIRU", tglBayar: "2026-11-02", setoran: 1644000, tglPasang: "2026-11-03", ket: "LUNAS" },
+          { daerah: "TEMBILAHAN", nama: "DESMAYENTI", register: "10914", gol: "NN.B", alamat: "JL. PADUPAI", tglBayar: "2026-11-09", setoran: 1644000, tglPasang: "2026-11-10", ket: "LUNAS" },
+          { daerah: "TEMBILAHAN", nama: "SUDIRMAN", register: "10915", gol: "NN.B", alamat: "JL. PENDIDIKAN (P.PALAS)", tglBayar: "2026-11-09", setoran: 1644000, tglPasang: "2026-11-10", ket: "LUNAS" },
+          { daerah: "TEMBILAHAN", nama: "DEFI SURYANI", register: "10916", gol: "NN.B", alamat: "GG. MAKMUR JL. MANDALA", tglBayar: "2026-11-09", setoran: 1644000, tglPasang: "2026-11-10", ket: "LUNAS" },
+          { daerah: "TEMBILAHAN", nama: "HAMDAN", register: "10917", gol: "N.A", alamat: "JL. LINGKAR", tglBayar: "2026-11-09", setoran: 1793000, tglPasang: "2026-11-10", ket: "LUNAS" },
+          { daerah: "TEMBILAHAN", nama: "KHIRMAYANTI", register: "10918", gol: "NN.B", alamat: "JL. TRIMAS RAMADHAN", tglBayar: "2026-11-10", setoran: 1644000, tglPasang: "2026-11-11", ket: "LUNAS" },
+          { daerah: "TEMBILAHAN", nama: "WINDA HASTUTI", register: "10919", gol: "NN.B", alamat: "JL. KAMPUNG JAWA", tglBayar: "2026-11-11", setoran: 1644000, tglPasang: "2026-11-12", ket: "LUNAS" },
+          { daerah: "TEMBILAHAN", nama: "RIA INDRA SARI", register: "10920", gol: "NN.B", alamat: "JL. LINGKAR", tglBayar: "2026-11-11", setoran: 1644000, tglPasang: "2026-11-12", ket: "LUNAS" },
+          { daerah: "TEMBILAHAN", nama: "M. AFDAL", register: "10921", gol: "NN.B", alamat: "JL. SUHADA 2", tglBayar: "2026-11-13", setoran: 1644000, tglPasang: "2026-11-14", ket: "LUNAS" },
+          { daerah: "TEMBILAHAN", nama: "SITI RAFIAH", register: "10922", gol: "NN.B", alamat: "GG. SAMARINDA 10 (SAPTA MARGA)", tglBayar: "2026-11-13", setoran: 1644000, tglPasang: "2026-11-14", ket: "LUNAS" },
+          { daerah: "TEMBILAHAN", nama: "SYAMSUDDIN UTI", register: "10923", gol: "NN.B", alamat: "JL. SULTAN SYARIF QASYIM", tglBayar: "2026-11-16", setoran: 1000000, tglPasang: "2026-11-17", ket: "LUNAS" },
+          { daerah: "TEMBILAHAN", nama: "HALIDI", register: "10924", gol: "NN.B", alamat: "GG. PELITA 6.A", tglBayar: "2026-11-20", setoran: 1644000, tglPasang: "2026-11-21", ket: "LUNAS" },
+          { daerah: "TEMBILAHAN", nama: "BAHARUDDIN. R", register: "10925", gol: "NN.B", alamat: "LR. TANJUNG UBAN", tglBayar: "2026-11-20", setoran: 1644000, tglPasang: "2026-11-21", ket: "LUNAS" },
+          { daerah: "TEMBILAHAN", nama: "RIZKI HAIRI", register: "10926", gol: "NN.B", alamat: "GG. KAMPUNG BARU 4 (H.ARIEF)", tglBayar: "2026-11-23", setoran: 1644000, tglPasang: "2026-11-24", ket: "LUNAS" },
+          { daerah: "TEMBILAHAN", nama: "BAKHTIAR", register: "10927", gol: "NN.B", alamat: "LR. HIKMAH (BT. TUAKA)", tglBayar: "2026-11-23", setoran: 1644000, tglPasang: "2026-11-24", ket: "LUNAS" },
+          { daerah: "TEMBILAHAN", nama: "RESKI", register: "10928", gol: "NN.B", alamat: "GG. KASTURI (A.YANI)", tglBayar: "2026-11-23", setoran: 1644000, tglPasang: "2026-11-24", ket: "LUNAS" },
+          { daerah: "TEMBILAHAN", nama: "ALEX FENDRI", register: "10929", gol: "N.C", alamat: "JL. PANGLIMA SULUNG", tglBayar: "2026-11-24", setoran: 1793000, tglPasang: "2026-11-25", ket: "LUNAS" },
+          { daerah: "TEMBILAHAN", nama: "JIMAT", register: "10930", gol: "NN.B", alamat: "JL. SAPTA MARGA", tglBayar: "2026-11-24", setoran: 1644000, tglPasang: "2026-11-25", ket: "LUNAS" },
+          { daerah: "TEMBILAHAN", nama: "SUMI HERMAN", register: "10931", gol: "N.C", alamat: "JL. H. SAID", tglBayar: "2026-11-27", setoran: 1793000, tglPasang: "2026-11-28", ket: "LUNAS" },
+          { daerah: "TEMBILAHAN", nama: "RANDA", register: "10932", gol: "NN.B", alamat: "JL. KECUBUNG 3", tglBayar: "2026-11-30", setoran: 1644000, tglPasang: "2026-12-01", ket: "LUNAS" },
+          { daerah: "SUNGAI SALAK", nama: "RANI KARTIKA", register: "-", gol: "NN.B", alamat: "JL. PROPINSI", tglBayar: "2026-11-30", setoran: 1644000, tglPasang: "2026-11-30", ket: "LUNAS" },
+          { daerah: "PULAU KIJANG", nama: "PELANGGAN BARU P. KIJANG", register: "-", gol: "NN.B", alamat: "PULAU KIJANG", tglBayar: "2026-11-30", setoran: 1644000, tglPasang: "2026-11-30", ket: "LUNAS" },
+          { daerah: "KEMPAS JAYA", nama: "PELANGGAN BARU KEMPAS", register: "-", gol: "NN.B", alamat: "KEMPAS JAYA", tglBayar: "2026-11-30", setoran: 1644000, tglPasang: "2026-11-30", ket: "LUNAS" },
+          { daerah: "SELENSEN", nama: "M. YUSUF", register: "PK.83", gol: "NN.B", alamat: "JL. PUSKESMAS", tglBayar: "2026-11-30", setoran: 1644000, tglPasang: "2026-11-30", ket: "LUNAS" }
+        ],
+        putusSementara: [
+          { daerah: "TEMBILAHAN", nama: "M. REZA PAHLEVI", register: "4082", gol: "NN.B", alamat: "JL. SERTA DAYA", tglPutus: "2026-11-04", tunggakan: 0, petugas: "BAG. DISTRIBUSI" },
+          { daerah: "TEMBILAHAN", nama: "HARIYONO", register: "9044", gol: "N.C", alamat: "JL. SUDIRMAN", tglPutus: "2026-11-09", tunggakan: 0, petugas: "BAG. DISTRIBUSI" },
+          { daerah: "TEMBILAHAN", nama: "BUDI SUPRIANTO", register: "8424", gol: "NN.B", alamat: "JL. TANJUNG IRIAN", tglPutus: "2026-11-09", tunggakan: 0, petugas: "BAG. DISTRIBUSI" },
+          { daerah: "TEMBILAHAN", nama: "H. SUBLI ARDI", register: "6614", gol: "NN.B", alamat: "JL. IMAM BONJOL", tglPutus: "2026-11-11", tunggakan: 0, petugas: "BAG. DISTRIBUSI" },
+          { daerah: "TEMBILAHAN", nama: "H. ZAINI", register: "3799", gol: "NN.B", alamat: "JL. IMAM BONJOL", tglPutus: "2026-11-11", tunggakan: 0, petugas: "BAG. DISTRIBUSI" },
+          { daerah: "TEMBILAHAN", nama: "HASAN BASRI", register: "5147", gol: "NN.B", alamat: "JL. IMAM BONJOL", tglPutus: "2026-11-11", tunggakan: 0, petugas: "BAG. DISTRIBUSI" },
+          { daerah: "TEMBILAHAN", nama: "TK. ERY BROTHERS", register: "1682", gol: "N.C", alamat: "JL. SUDIRMAN", tglPutus: "2026-11-16", tunggakan: 0, petugas: "BAG. DISTRIBUSI" },
+          { daerah: "TEMBILAHAN", nama: "HONDARDI", register: "1760", gol: "N.C", alamat: "JL. SUDIRMAN", tglPutus: "2026-11-16", tunggakan: 0, petugas: "BAG. DISTRIBUSI" },
+          { daerah: "TEMBILAHAN", nama: "H. HAMID", register: "3034", gol: "N.C", alamat: "JL. ABD. MANAF", tglPutus: "2026-11-16", tunggakan: 0, petugas: "BAG. DISTRIBUSI" },
+          { daerah: "TEMBILAHAN", nama: "BUDI FITRAH", register: "357", gol: "NN.B", alamat: "JL. PEKAN ARBA", tglPutus: "2026-11-16", tunggakan: 0, petugas: "BAG. DISTRIBUSI" },
+          { daerah: "TEMBILAHAN", nama: "AIRIZAL", register: "635", gol: "NN.B", alamat: "JL. TANJUNG RHU", tglPutus: "2026-11-25", tunggakan: 0, petugas: "BAG. DISTRIBUSI" }
+        ],
+        putusTotal: [
+          { daerah: "TEMBILAHAN", nama: "YULASRIL REPELITA", register: "2691", gol: "N.A", alamat: "JL. M. BOYA", tglPutus: "2026-11-03", tunggakan: 120000, petugas: "TIM PEMUTUSAN" },
+          { daerah: "TEMBILAHAN", nama: "HENDRA SUCIPTO", register: "1758", gol: "N.C", alamat: "JL. SUDIRMAN", tglPutus: "2026-11-04", tunggakan: 18621500, petugas: "TIM PEMUTUSAN" },
+          { daerah: "TEMBILAHAN", nama: "DESMAYENTI", register: "3391", gol: "NN.B", alamat: "JL. PADUPAI", tglPutus: "2026-11-06", tunggakan: 2640000, petugas: "TIM PEMUTUSAN" },
+          { daerah: "TEMBILAHAN", nama: "HASANUR", register: "5341", gol: "NN.B", alamat: "JL. KEMBANG", tglPutus: "2026-11-10", tunggakan: 2480000, petugas: "TIM PEMUTUSAN" },
+          { daerah: "TEMBILAHAN", nama: "SAID MURSIDI", register: "735", gol: "NN.B", alamat: "JL. KEMBANG", tglPutus: "2026-11-10", tunggakan: 3330000, petugas: "TIM PEMUTUSAN" },
+          { daerah: "TEMBILAHAN", nama: "H. RIDWAN", register: "320", gol: "NN.B", alamat: "JL. KEMBANG", tglPutus: "2026-11-10", tunggakan: 2660000, petugas: "TIM PEMUTUSAN" },
+          { daerah: "TEMBILAHAN", nama: "HJ. HARTATI", register: "3876", gol: "NN.B", alamat: "JL. IMAM BONJOL", tglPutus: "2026-11-11", tunggakan: 2623000, petugas: "TIM PEMUTUSAN" },
+          { daerah: "TEMBILAHAN", nama: "SUHAIDI, SAG", register: "5178", gol: "NN.B", alamat: "JL. IMAM BONJOL", tglPutus: "2026-11-11", tunggakan: 1110000, petugas: "TIM PEMUTUSAN" },
+          { daerah: "TEMBILAHAN", nama: "BAMBANG", register: "4653", gol: "NN.B", alamat: "JL. HASAN GANI", tglPutus: "2026-11-17", tunggakan: 480000, petugas: "TIM PEMUTUSAN" },
+          { daerah: "TEMBILAHAN", nama: "R. KURDIN", register: "1481", gol: "NN.B", alamat: "LR. GUNUNG JATI", tglPutus: "2026-11-17", tunggakan: 11225450, petugas: "TIM PEMUTUSAN" },
+          { daerah: "TEMBILAHAN", nama: "EDY JAILANI", register: "1186", gol: "NN.B", alamat: "JL. HALIDI", tglPutus: "2026-11-20", tunggakan: 29249200, petugas: "TIM PEMUTUSAN" },
+          { daerah: "TEMBILAHAN", nama: "NURMANSYAH", register: "3119", gol: "N.C", alamat: "LR. SIAK", tglPutus: "2026-11-25", tunggakan: 28117800, petugas: "TIM PEMUTUSAN" },
+          { daerah: "TEMBILAHAN", nama: "ADI MULYADI", register: "8229", gol: "N.C", alamat: "JL. PINTU AIR", tglPutus: "2026-11-30", tunggakan: 36661600, petugas: "TIM PEMUTUSAN" },
+          { daerah: "SUNGAI SALAK", nama: "DESI DEFRITA", register: "-", gol: "NN.B", alamat: "JL. PROPINSI", tglPutus: "2026-11-30", tunggakan: 0, petugas: "DISTRIBUSI" },
+          { daerah: "SUNGAI SALAK", nama: "AMIRUDIN", register: "-", gol: "NN.B", alamat: "JL. PROPINSI", tglPutus: "2026-11-30", tunggakan: 0, petugas: "DISTRIBUSI" },
+          { daerah: "SUNGAI SALAK", nama: "LINDA", register: "-", gol: "NN.B", alamat: "JL. PROPINSI", tglPutus: "2026-11-30", tunggakan: 0, petugas: "DISTRIBUSI" },
+          { daerah: "SUNGAI SALAK", nama: "DWI RUDI HARTONO", register: "-", gol: "NN.B", alamat: "JL. PROPINSI", tglPutus: "2026-11-30", tunggakan: 0, petugas: "DISTRIBUSI" },
+          { daerah: "SUNGAI SALAK", nama: "ARBAINAH", register: "-", gol: "NN.B", alamat: "JL. PROPINSI", tglPutus: "2026-11-30", tunggakan: 0, petugas: "DISTRIBUSI" },
+          { daerah: "SUNGAI SALAK", nama: "H. NURSI", register: "-", gol: "NN.B", alamat: "JL. PROPINSI", tglPutus: "2026-11-30", tunggakan: 0, petugas: "DISTRIBUSI" },
+          { daerah: "SUNGAI SALAK", nama: "SULAIMAN", register: "-", gol: "NN.B", alamat: "JL. SYAHDAN", tglPutus: "2026-11-30", tunggakan: 0, petugas: "DISTRIBUSI" },
+          { daerah: "SUNGAI SALAK", nama: "BAHTIAR", register: "-", gol: "NN.B", alamat: "JL. H. SYAMSURI", tglPutus: "2026-11-30", tunggakan: 0, petugas: "DISTRIBUSI" },
+          { daerah: "SELENSEN", nama: "SULASTRI", register: "LT.153", gol: "NN.B", alamat: "JL. LINTAS TIMUR", tglPutus: "2026-11-30", tunggakan: 0, petugas: "UNIT LINTAS ENOK" },
+          { daerah: "SELENSEN", nama: "KANTOR BKKBN", register: "TJ.37", gol: "NN.B", alamat: "JL. TANJUNG", tglPutus: "2026-11-30", tunggakan: 0, petugas: "UNIT LINTAS ENOK" }
+        ],
+        balikNama: [
+          { daerah: "TEMBILAHAN", namaLama: "ADITIAWARMAN", register: "2155", alamat: "JL. PINTU AIR", namaBaru: "RIZAL HASDIANTO", tanggal: "2026-11-04", gol: "NN.B", jumlah: 100000 },
+          { daerah: "TEMBILAHAN", namaLama: "OI KAN", register: "6154", alamat: "JL. PEKAN ARBA", namaBaru: "OLKAN", tanggal: "2026-11-11", gol: "NN.B", jumlah: 0 }
+        ],
+        pindah: [
+          { daerah: "TEMBILAHAN", nama: "PELANGGAN PINDAH", register: "10356", alamatLama: "JL. TELAGA BIRU", alamatBaru: "JL. PELAJAR", tanggal: "2026-11-14", gol: "N.C" }
+        ],
+        aktifKembali: [
+          { daerah: "TEMBILAHAN", nama: "H. AMAT KOSASI", register: "5378", gol: "N.C", alamat: "JL. GURU HASAN", tglAktif: "2026-11-03", petugas: "SUB PEMBACA METER", rekening: "-", jumlah: 0 },
+          { daerah: "TEMBILAHAN", nama: "HENDRY SUCIPTO", register: "1700", gol: "N.C", alamat: "JL. SUDIRMAN", tglAktif: "2026-11-04", petugas: "SUB PEMBACA METER", rekening: "-", jumlah: 0 },
+          { daerah: "TEMBILAHAN", nama: "SARMAN", register: "10437", gol: "NN.B", alamat: "JL. SAPTA MARGA", tglAktif: "2026-11-09", petugas: "SUB PEMBACA METER", rekening: "-", jumlah: 0 },
+          { daerah: "TEMBILAHAN", nama: "HERMANTO I", register: "2027", gol: "N.C", alamat: "JL. SULTAN SYARIF QASYIM", tglAktif: "2026-11-11", petugas: "SUB PEMBACA METER", rekening: "-", jumlah: 0 },
+          { daerah: "TEMBILAHAN", nama: "ASWAN", register: "1734", gol: "N.C", alamat: "JL. SUDIRMAN", tglAktif: "2026-11-16", petugas: "SUB PEMBACA METER", rekening: "-", jumlah: 0 },
+          { daerah: "TEMBILAHAN", nama: "ABDULLAH", register: "4782", gol: "N.C", alamat: "JL. SUDIRMAN", tglAktif: "2026-11-16", petugas: "SUB PEMBACA METER", rekening: "-", jumlah: 0 }
+        ],
+        sambKembali: [
+          { daerah: "TEMBILAHAN", nama: "M. ABDUL HARIS", register: "9369", gol: "NN.B", alamat: "JL. SUHADA 2", tglPasang: "2026-11-02", petugas: "SUB. DISTRIBUSI", rekening: "-", tunggakan: 0, biaya: 0 },
+          { daerah: "TEMBILAHAN", nama: "SUBAHAN AS'AD", register: "9234", gol: "NN.B", alamat: "JL. AHMAD YANI", tglPasang: "2026-11-05", petugas: "SUB. DISTRIBUSI", rekening: "-", tunggakan: 0, biaya: 0 },
+          { daerah: "TEMBILAHAN", nama: "ADAWIAH", register: "7799", gol: "NN.B", alamat: "JL. PELAJAR", tglPasang: "2026-11-13", petugas: "SUB. DISTRIBUSI", rekening: "-", tunggakan: 0, biaya: 0 },
+          { daerah: "TEMBILAHAN", nama: "IRWAN WARDI", register: "963", gol: "NN.B", alamat: "JL. PELAJAR", tglPasang: "2026-11-13", petugas: "SUB. DISTRIBUSI", rekening: "-", tunggakan: 0, biaya: 0 },
+          { daerah: "TEMBILAHAN", nama: "MASRONI", register: "168", gol: "NN.B", alamat: "JL. PELAJAR", tglPasang: "2026-11-13", petugas: "SUB. DISTRIBUSI", rekening: "-", tunggakan: 0, biaya: 0 },
+          { daerah: "TEMBILAHAN", nama: "DANI KARTIKA", register: "9555", gol: "NN.B", alamat: "GG. MAN 3 (PELAJAR)", tglPasang: "2026-11-13", petugas: "SUB. DISTRIBUSI", rekening: "-", tunggakan: 0, biaya: 0 },
+          { daerah: "TEMBILAHAN", nama: "DARSI 2", register: "9638", gol: "NN.B", alamat: "GG. MAN 3 (PELAJAR)", tglPasang: "2026-11-13", petugas: "SUB. DISTRIBUSI", rekening: "-", tunggakan: 0, biaya: 0 },
+          { daerah: "TEMBILAHAN", nama: "IKO NUGROHO, SE", register: "6240", gol: "NN.B", alamat: "JL. PERMATA I (PERUMNAS)", tglPasang: "2026-11-18", petugas: "SUB. DISTRIBUSI", rekening: "-", tunggakan: 0, biaya: 0 },
+          { daerah: "TEMBILAHAN", nama: "H. ZAINUDDIN", register: "5989", gol: "NN.B", alamat: "JL. SABILAL MUHTADIN", tglPasang: "2026-11-20", petugas: "SUB. DISTRIBUSI", rekening: "-", tunggakan: 0, biaya: 0 }
+        ],
+        gantiMeter: [
+          { daerah: "TEMBILAHAN", nama: "RUSLI IBUL", register: "65", gol: "NN.B", alamat: "JL. M. BOYA", tglPasang: "2026-11-02", petugas: "BAG. DISTRIBUSI", kondisi: "RUSAK" },
+          { daerah: "TEMBILAHAN", nama: "DEWI INDRIANI", register: "9442", gol: "N.A", alamat: "JL. M. BOYA", tglPasang: "2026-11-02", petugas: "BAG. DISTRIBUSI", kondisi: "RUSAK" },
+          { daerah: "TEMBILAHAN", nama: "AMRI HUSIN", register: "1344", gol: "N.C", alamat: "JL. M. BOYA", tglPasang: "2026-11-02", petugas: "BAG. DISTRIBUSI", kondisi: "RUSAK" },
+          { daerah: "TEMBILAHAN", nama: "SUHARYADI", register: "8290", gol: "NN.B", alamat: "JL. PINTU AIR", tglPasang: "2026-11-02", petugas: "BAG. DISTRIBUSI", kondisi: "RUSAK" },
+          { daerah: "TEMBILAHAN", nama: "JAILANI", register: "2147", gol: "NN.B", alamat: "JL. PINTU AIR", tglPasang: "2026-11-02", petugas: "BAG. DISTRIBUSI", kondisi: "RUSAK" },
+          { daerah: "TEMBILAHAN", nama: "KIE ANG", register: "4082", gol: "N.C", alamat: "JL. AHMAD YANI", tglPasang: "2026-11-03", petugas: "BAG. DISTRIBUSI", kondisi: "RUSAK" },
+          { daerah: "TEMBILAHAN", nama: "ADITIAWARMAN", register: "2155", gol: "NN.B", alamat: "JL. PINTU AIR", tglPasang: "2026-11-03", petugas: "BAG. DISTRIBUSI", kondisi: "RUSAK" },
+          { daerah: "TEMBILAHAN", nama: "MARTIZA USMAN", register: "9958", gol: "N.C", alamat: "JL. M. BOYA", tglPasang: "2026-11-03", petugas: "BAG. DISTRIBUSI", kondisi: "RUSAK" },
+          { daerah: "TEMBILAHAN", nama: "HOBBINA", register: "9615", gol: "NN.B", alamat: "JL. PERINTIS", tglPasang: "2026-11-03", petugas: "BAG. DISTRIBUSI", kondisi: "RUSAK" },
+          { daerah: "TEMBILAHAN", nama: "KHALANG. B", register: "5125", gol: "N.C", alamat: "JL. SUNGAI BERINGIN", tglPasang: "2026-11-03", petugas: "BAG. DISTRIBUSI", kondisi: "RUSAK" },
+          { daerah: "TEMBILAHAN", nama: "INDRA SAPUTRA", register: "9479", gol: "NN.B", alamat: "JL. KAYU JATI", tglPasang: "2026-11-17", petugas: "BAG. DISTRIBUSI", kondisi: "RUSAK" },
+          { daerah: "TEMBILAHAN", nama: "JUNAIDI", register: "4507", gol: "NN.B", alamat: "JL. GUNUNG DAEK", tglPasang: "2026-11-26", petugas: "BAG. DISTRIBUSI", kondisi: "RUSAK" }
+        ],
+        aduan: [],
+        ubahTarif: [
+          { daerah: "TEMBILAHAN", nama: "AI LEEN YAQUTAH", register: "10616", golLama: "NN.B", golBaru: "N.A", alamat: "JL. TRIMAS HARAPAN II", tanggal: "2026-11-05", ket: "PERUBAHAN FUNGSI BANGUNAN" },
+          { daerah: "TEMBILAHAN", nama: "JUNAIDI", register: "7392", golLama: "NN.A", golBaru: "NN.B", alamat: "JL. PROPINSI (P.PALAS)", tanggal: "2026-11-18", ket: "PENYESUAIAN GOLONGAN" }
+        ],
+        koreksi: [
+          { bulan: "JANUARI 2024", uraian: "AN. AKMAL TANJUNG JL. TRIMAS (7235) — ALIH STATUS NNA KE NA SEHARUSNYA NNB KE NA", ket: "SUDAH TERCATAT DI BULAN DESEMBER 2023" },
+          { bulan: "MEI 2024", uraian: "ROMAJA JL. H. SAID (1090) — ALIH STATUS NNA KE NC SEHARUSNYA NA KE NC", ket: "KESALAHAN CATAT KEDALAM POSISI LANGGANAN" },
+          { bulan: "AGUSTUS 2024", uraian: "REKAPITULASI TOTAL 32 SR (PENYESUAIAN RINCIAN GOLONGAN NNA=1, NNB=24, NA=1, NB=1, NC=4, SOS=1)", ket: "KESALAHAN PENCATATAN KEDALAM LAPORAN" }
+        ]
+      };
+    }
+
+    function buildDefaultAnnualHistory() {
+      const hist = {};
+      DAERAH_LIST.forEach(d => {
+        hist[d.nama] = { sr: Array(12).fill(0), rp: Array(12).fill(0), m3: Array(12).fill(0) };
+      });
+      const sampleHist = {
+        "TEMBILAHAN":      { sr: [7594, 7599, 7535], rp: [1004636600, 980026650, 951989600], m3: [111155, 109069, 103520] },
+        "SUNGAI GUNTUNG":  { sr: [946, 947, 947],    rp: [76095250, 77027150, 83814400],    m3: [8344, 8628, 9318] },
+        "SUNGAI SALAK":    { sr: [589, 582, 582],    rp: [55399300, 56426350, 51740650],    m3: [7114, 7245, 6534] },
+        "TELUK PINANG":    { sr: [144, 143, 142],    rp: [9715500, 9575850, 9690000],       m3: [1282, 1252, 1286] },
+        "PULAU KIJANG":    { sr: [232, 232, 232],    rp: [15888700, 15420050, 15526900],    m3: [1655, 1603, 1624] },
+        "ENOK":            { sr: [165, 163, 163],    rp: [7634800, 7567300, 7093400],       m3: [1616, 1668, 1554] },
+        "CONCONG LUAR":    { sr: [135, 135, 135],    rp: [6925700, 8149400, 7818550],       m3: [649, 921, 891] },
+        "LINTAS ENOK":     { sr: [31, 31, 31],       rp: [2022000, 2022000, 2022000],       m3: [280, 280, 280] },
+        "PERIGI RAJA":     { sr: [70, 70, 70],       rp: [2241600, 2398700, 2409000],       m3: [390, 528, 534] },
+        "PELANGIRAN":      { sr: [120, 120, 120],    rp: [7889600, 7941600, 7885300],       m3: [954, 955, 953] },
+        "SUNGAI BERINGIN": { sr: [300, 301, 302],    rp: [36831300, 33854700, 35734400],    m3: [4607, 4236, 4439] },
+        "KEMPAS JAYA":     { sr: [718, 716, 716],    rp: [78931100, 82789050, 76868400],    m3: [9732, 10205, 9465] },
+        "SELENSEN":        { sr: [573, 573, 574],    rp: [68598700, 71516400, 64693750],    m3: [8394, 8910, 7976] },
+        "SUNGAI BATANG":   { sr: [65, 65, 65],       rp: [4433550, 4541750, 4346250],       m3: [512, 542, 503] },
+        "PULAU PALAS":     { sr: [216, 216, 216],    rp: [16014300, 16625100, 15585900],    m3: [2175, 2253, 2092] },
+        "PEKAN KAMIS":     { sr: [173, 174, 174],    rp: [15039700, 14843700, 13914850],    m3: [2036, 2009, 1886] }
+      };
+      Object.keys(sampleHist).forEach(daerah => {
+        for (let i = 0; i < 3; i++) {
+          hist[daerah].sr[i] = sampleHist[daerah].sr[i];
+          hist[daerah].rp[i] = sampleHist[daerah].rp[i];
+          hist[daerah].m3[i] = sampleHist[daerah].m3[i];
+        }
+      });
+      return hist;
+    }
+
+    // =========================================================================
+    // 3. STATE MANAGEMENT & KESINAMBUNGAN ANTARBULAN
+    // =========================================================================
+    const APP_STORAGE_KEY = "PERUMDA_HUB_LANGGANAN_DB_V4";
+    let appState = loadAppState();
+    let activeTab = "dashboard";
+
+    function loadAppState() {
+      try {
+        const saved = localStorage.getItem(APP_STORAGE_KEY);
+        if (saved) return JSON.parse(saved);
+      } catch (e) {}
+      return {
+        activePeriodKey: "2026-NOPEMBER",
+        signers: { ...DEFAULT_SIGNERS },
+        archives: {
+          "2026-NOPEMBER": buildDefaultMonthData()
+        },
+        annualHistory: {
+          "2026": buildDefaultAnnualHistory()
+        }
+      };
+    }
+
+    function saveAppState() {
+      try {
+        localStorage.setItem(APP_STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        console.warn("Gagal menyimpan ke localStorage:", e);
+      }
+      syncAnnualFromCurrentMonth();
+    }
+
+    function getCurrentMonthData() {
+      if (!appState.archives[appState.activePeriodKey]) {
+        appState.archives[appState.activePeriodKey] = buildDefaultMonthData();
+      }
+      return appState.archives[appState.activePeriodKey];
+    }
+
+    function getPreviousPeriodKey(periodKey) {
+      const [tahunStr, bulan] = periodKey.split("-");
+      const tahun = parseInt(tahunStr, 10);
+      const idx = BULAN_LIST.indexOf(bulan);
+      if (idx === 0) return `${tahun - 1}-DESEMBER`;
+      return `${tahun}-${BULAN_LIST[idx - 1]}`;
+    }
+
+    function getNextPeriodKey(periodKey) {
+      const [tahunStr, bulan] = periodKey.split("-");
+      const tahun = parseInt(tahunStr, 10);
+      const idx = BULAN_LIST.indexOf(bulan);
+      if (idx === 11) return `${tahun + 1}-JANUARI`;
+      return `${tahun}-${BULAN_LIST[idx + 1]}`;
+    }
+
+    // =========================================================================
+    // 4. MESIN KALKULASI OTOMATIS (MENIRU RUMUS EXCEL SECARA REAL-TIME)
+    // =========================================================================
+    function computeFullReport() {
+      const data = getCurrentMonthData();
+      const [tahun, bulan] = appState.activePeriodKey.split("-");
+      const currentMonthIdx = BULAN_LIST.indexOf(bulan);
+
+      // 1. Hitung Posisi SR per Daerah & per Golongan (Bulan Aktif)
+      const srByDaerah = {};
+      const srKonsolidasi = {};
+      GOLONGAN_LIST.forEach(g => {
+        srKonsolidasi[g.kode] = {
+          kode: g.kode, nama: g.nama, kategori: g.kategori,
+          awal: 0, baru: 0, pKembali: 0, putus: 0, alihStatus: 0, akhir: 0
+        };
+      });
+
+      DAERAH_LIST.forEach(d => {
+        srByDaerah[d.nama] = {};
+        GOLONGAN_LIST.forEach(g => {
+          const awal = Number((data.posisiSrAwal[d.nama] && data.posisiSrAwal[d.nama][g.kode]) || 0);
+          const baru = data.sambBaru.filter(x => x.daerah === d.nama && x.gol === g.kode).length;
+          const pKembali = data.sambKembali.filter(x => x.daerah === d.nama && x.gol === g.kode).length;
+          const putus = data.putusTotal.filter(x => x.daerah === d.nama && x.gol === g.kode).length;
+
+          const masukGol = data.ubahTarif.filter(x => x.daerah === d.nama && x.golBaru === g.kode).length;
+          const keluarGol = data.ubahTarif.filter(x => x.daerah === d.nama && x.golLama === g.kode).length;
+          const alihStatus = masukGol - keluarGol;
+
+          const akhir = awal + baru + pKembali - putus + alihStatus;
+
+          srByDaerah[d.nama][g.kode] = { awal, baru, pKembali, putus, alihStatus, akhir };
+
+          srKonsolidasi[g.kode].awal += awal;
+          srKonsolidasi[g.kode].baru += baru;
+          srKonsolidasi[g.kode].pKembali += pKembali;
+          srKonsolidasi[g.kode].putus += putus;
+          srKonsolidasi[g.kode].alihStatus += alihStatus;
+          srKonsolidasi[g.kode].akhir += akhir;
+        });
+      });
+
+      // 1B. Hitung Akumulasi Mutasi SR dari Bulan Sebelumnya (Januari s/d Bulan Ini dalam Tahun Berjalan)
+      const srYtdByDaerah = {};
+      const srYtdKonsolidasi = {};
+      GOLONGAN_LIST.forEach(g => {
+        srYtdKonsolidasi[g.kode] = { awal: 0, baru: 0, pKembali: 0, putus: 0, alihStatus: 0, akhir: 0 };
+      });
+      DAERAH_LIST.forEach(d => {
+        srYtdByDaerah[d.nama] = {};
+        GOLONGAN_LIST.forEach(g => {
+          srYtdByDaerah[d.nama][g.kode] = { awal: 0, baru: 0, pKembali: 0, putus: 0, alihStatus: 0, akhir: 0 };
+        });
+      });
+
+      let firstAvailableMonthIdx = currentMonthIdx;
+      for (let m = 0; m <= currentMonthIdx; m++) {
+        const pKey = `${tahun}-${BULAN_LIST[m]}`;
+        if (appState.archives[pKey]) {
+          firstAvailableMonthIdx = m;
+          break;
+        }
+      }
+
+      for (let m = firstAvailableMonthIdx; m <= currentMonthIdx; m++) {
+        const pKey = `${tahun}-${BULAN_LIST[m]}`;
+        const mData = appState.archives[pKey];
+        if (!mData) continue;
+
+        DAERAH_LIST.forEach(d => {
+          GOLONGAN_LIST.forEach(g => {
+            if (m === firstAvailableMonthIdx) {
+              const initAwal = Number((mData.posisiSrAwal[d.nama] && mData.posisiSrAwal[d.nama][g.kode]) || 0);
+              srYtdByDaerah[d.nama][g.kode].awal = initAwal;
+              srYtdKonsolidasi[g.kode].awal += initAwal;
+            }
+            const b = mData.sambBaru.filter(x => x.daerah === d.nama && x.gol === g.kode).length;
+            const k = mData.sambKembali.filter(x => x.daerah === d.nama && x.gol === g.kode).length;
+            const p = mData.putusTotal.filter(x => x.daerah === d.nama && x.gol === g.kode).length;
+            const mIn = mData.ubahTarif.filter(x => x.daerah === d.nama && x.golBaru === g.kode).length;
+            const mOut = mData.ubahTarif.filter(x => x.daerah === d.nama && x.golLama === g.kode).length;
+            const alih = mIn - mOut;
+
+            srYtdByDaerah[d.nama][g.kode].baru += b;
+            srYtdByDaerah[d.nama][g.kode].pKembali += k;
+            srYtdByDaerah[d.nama][g.kode].putus += p;
+            srYtdByDaerah[d.nama][g.kode].alihStatus += alih;
+
+            srYtdKonsolidasi[g.kode].baru += b;
+            srYtdKonsolidasi[g.kode].pKembali += k;
+            srYtdKonsolidasi[g.kode].putus += p;
+            srYtdKonsolidasi[g.kode].alihStatus += alih;
+          });
+        });
+      }
+
+      DAERAH_LIST.forEach(d => {
+        GOLONGAN_LIST.forEach(g => {
+          const item = srYtdByDaerah[d.nama][g.kode];
+          item.akhir = item.awal + item.baru + item.pKembali - item.putus + item.alihStatus;
+        });
+      });
+      GOLONGAN_LIST.forEach(g => {
+        const item = srYtdKonsolidasi[g.kode];
+        item.akhir = item.awal + item.baru + item.pKembali - item.putus + item.alihStatus;
+      });
+
+      const ytdStartMonthName = BULAN_LIST[firstAvailableMonthIdx];
+
+      // 2. Hitung Jual Sesuai Tarif (Konsolidasi & Per Daerah)
+      const jualKonsolidasi = {};
+      GOLONGAN_LIST.forEach(g => {
+        jualKonsolidasi[g.kode] = { kode: g.kode, nama: g.nama, sr: 0, m3: 0, rp: 0 };
+      });
+
+      const jualDaerahSummary = {};
+      DAERAH_LIST.forEach(d => {
+        let totSr = 0, totM3 = 0, totRp = 0;
+        GOLONGAN_LIST.forEach(g => {
+          const item = (data.jualTarif[d.nama] && data.jualTarif[d.nama][g.kode]) || { sr: 0, m3: 0, rp: 0 };
+          totSr += Number(item.sr || 0);
+          totM3 += Number(item.m3 || 0);
+          totRp += Number(item.rp || 0);
+
+          jualKonsolidasi[g.kode].sr += Number(item.sr || 0);
+          jualKonsolidasi[g.kode].m3 += Number(item.m3 || 0);
+          jualKonsolidasi[g.kode].rp += Number(item.rp || 0);
+        });
+        jualDaerahSummary[d.nama] = { sr: totSr, m3: totM3, rp: totRp };
+      });
+
+      // 3. Hitung Posisi Langganan (24 Daerah)
+      const posisiLangganan = DAERAH_LIST.map(d => {
+        const srG = srByDaerah[d.nama];
+        const nn_a = srG["NN.A"].akhir;
+        const nn_b = srG["NN.B"].akhir;
+        const niaga_a = srG["N.A"].akhir;
+        const niaga_b = srG["N.B"].akhir;
+        const niaga_c = srG["N.C"].akhir;
+        const sosial = srG["SO"].akhir;
+        const industri = srG["IN"].akhir;
+
+        const jumlahSR = nn_a + nn_b + niaga_a + niaga_b + niaga_c + sosial + industri;
+        const aktif = d.statusOperasional === "AKTIF" ? jumlahSR : 0;
+        const tidak_aktif = d.statusOperasional === "TIDAK_AKTIF" ? jumlahSR : 0;
+
+        const berekening = jualDaerahSummary[d.nama].sr;
+        const tak_berekening = (aktif + tidak_aktif) - berekening;
+        const m3 = jualDaerahSummary[d.nama].m3;
+        const rp = jualDaerahSummary[d.nama].rp;
+
+        return {
+          no: d.no,
+          daerah: d.nama,
+          statusOperasional: d.statusOperasional,
+          nn_a, nn_b, niaga_a, niaga_b, niaga_c, sosial, industri,
+          aktif, tidak_aktif, berekening, tak_berekening, m3, rp
+        };
+      });
+
+      const totPosisi = posisiLangganan.reduce((acc, r) => {
+        acc.nn_a += r.nn_a; acc.nn_b += r.nn_b;
+        acc.niaga_a += r.niaga_a; acc.niaga_b += r.niaga_b; acc.niaga_c += r.niaga_c;
+        acc.sosial += r.sosial; acc.industri += r.industri;
+        acc.aktif += r.aktif; acc.tidak_aktif += r.tidak_aktif;
+        acc.berekening += r.berekening; acc.tak_berekening += r.tak_berekening;
+        acc.m3 += r.m3; acc.rp += r.rp;
+        return acc;
+      }, { nn_a:0, nn_b:0, niaga_a:0, niaga_b:0, niaga_c:0, sosial:0, industri:0, aktif:0, tidak_aktif:0, berekening:0, tak_berekening:0, m3:0, rp:0 });
+
+      const domestikSR = totPosisi.nn_a + totPosisi.nn_b + totPosisi.sosial;
+      const nonDomestikSR = totPosisi.niaga_a + totPosisi.niaga_b + totPosisi.niaga_c + totPosisi.industri;
+      const totalSemuaSR = domestikSR + nonDomestikSR;
+      const rataHargaAir = totPosisi.m3 > 0 ? (totPosisi.rp / totPosisi.m3) : 0;
+      const rataKonsumsi = totPosisi.aktif > 0 ? (totPosisi.m3 / totPosisi.aktif) : 0;
+
+      return {
+        tahun, bulan,
+        srByDaerah,
+        srKonsolidasi,
+        srYtdByDaerah,
+        srYtdKonsolidasi,
+        ytdStartMonthName,
+        jualKonsolidasi,
+        jualDaerahSummary,
+        posisiLangganan,
+        totPosisi,
+        domestikSR,
+        nonDomestikSR,
+        totalSemuaSR,
+        rataHargaAir,
+        rataKonsumsi
+      };
+    }
+
+    function syncAnnualFromCurrentMonth() {
+      const calc = computeFullReport();
+      const [tahun, bulan] = appState.activePeriodKey.split("-");
+      const mIdx = BULAN_LIST.indexOf(bulan);
+      if (mIdx === -1) return;
+
+      if (!appState.annualHistory[tahun]) {
+        appState.annualHistory[tahun] = buildDefaultAnnualHistory();
+      }
+      calc.posisiLangganan.forEach(row => {
+        if (!appState.annualHistory[tahun][row.daerah]) {
+          appState.annualHistory[tahun][row.daerah] = { sr: Array(12).fill(0), rp: Array(12).fill(0), m3: Array(12).fill(0) };
+        }
+        appState.annualHistory[tahun][row.daerah].sr[mIdx] = row.aktif;
+        appState.annualHistory[tahun][row.daerah].rp[mIdx] = row.rp;
+        appState.annualHistory[tahun][row.daerah].m3[mIdx] = row.m3;
+      });
+    }
+
+    // =========================================================================
+    // 5. KESINAMBUNGAN BULAN: BUKA ARSIP BULAN & TUTUP BUKU LANJUT BULAN DEPAN
+    // =========================================================================
+    function switchMonthArchive() {
+      const bulan = document.getElementById("periodeBulan").value;
+      const tahun = document.getElementById("periodeTahun").value;
+      const targetKey = `${tahun}-${bulan}`;
+
+      if (!appState.archives[targetKey]) {
+        const prevKey = getPreviousPeriodKey(targetKey);
+        if (appState.archives[prevKey]) {
+          const prevSavedKey = appState.activePeriodKey;
+          appState.activePeriodKey = prevKey;
+          const prevCalc = computeFullReport();
+          appState.activePeriodKey = prevSavedKey;
+
+          const newMonthData = createEmptyMonthFromPrevious(prevCalc, targetKey);
+          appState.archives[targetKey] = newMonthData;
+        } else {
+          appState.archives[targetKey] = buildDefaultMonthData();
+        }
+      }
+
+      appState.activePeriodKey = targetKey;
+      saveAppState();
+      updateHeaderAndPrintMeta();
+      renderActiveTab();
+    }
+
+    function createEmptyMonthFromPrevious(prevCalc, targetKey) {
+      const posisiSrAwal = {};
+      const jualTarif = {};
+      DAERAH_LIST.forEach(d => {
+        posisiSrAwal[d.nama] = {};
+        jualTarif[d.nama] = {};
+        GOLONGAN_LIST.forEach(g => {
+          posisiSrAwal[d.nama][g.kode] = prevCalc.srByDaerah[d.nama][g.kode].akhir;
+          jualTarif[d.nama][g.kode] = { sr: prevCalc.srByDaerah[d.nama][g.kode].akhir, m3: 0, rp: 0 };
+        });
+      });
+
+      return {
+        posisiSrAwal,
+        jualTarif,
+        catatanOperasional: {
+          "KUALA LAHANG": "Not. Bulan Mei 2024 Pengoperasian Air Dihentikan."
+        },
+        sambBaru: [],
+        putusSementara: [],
+        putusTotal: [],
+        balikNama: [],
+        pindah: [],
+        aktifKembali: [],
+        sambKembali: [],
+        gantiMeter: [],
+        aduan: [],
+        ubahTarif: [],
+        koreksi: []
+      };
+    }
+
+    function rolloverToNextMonth() {
+      const currentKey = appState.activePeriodKey;
+      const nextKey = getNextPeriodKey(currentKey);
+      const [nextTahun, nextBulan] = nextKey.split("-");
+
+      const konfirmasi = confirm(
+        `TUTUP BUKU LAPORAN ${currentKey.replace("-", " ")} & BUAT LAPORAN ${nextBulan} ${nextTahun}?\n\n` +
+        `• Saldo Akhir Sambungan (SR) per daerah & golongan bulan ini akan otomatis menjadi SALDO AWAL bulan ${nextBulan} ${nextTahun}.\n` +
+        `• Rekap tahunan akan tersimpan otomatis.`
+      );
+      if (!konfirmasi) return;
+
+      const currentCalc = computeFullReport();
+      appState.archives[nextKey] = createEmptyMonthFromPrevious(currentCalc, nextKey);
+      appState.activePeriodKey = nextKey;
+
+      document.getElementById("periodeBulan").value = nextBulan;
+      document.getElementById("periodeTahun").value = nextTahun;
+
+      saveAppState();
+      updateHeaderAndPrintMeta();
+      renderActiveTab();
+      alert(`Berhasil! Laporan periode ${nextBulan} ${nextTahun} telah dibuat dengan Saldo Awal SR otomatis dari ${currentKey.replace("-", " ")}.`);
+    }
+
+    // =========================================================================
+    // 6. DEFINISI 16 TAB / MODUL LAPORAN & FORMATTER RUPIAH BERTITIK (Rp. 1.200.000)
+    // =========================================================================
+    const MODULES = [
+      { id: "dashboard",      label: "DASHBOARD",         title: "DASHBOARD EKSEKUTIF HUBUNGAN LANGGANAN",        sub: "RINGKASAN POSISI SAMBUNGAN, PENJUALAN AIR, & MUTASI PELANGGAN", signerType: "UTAMA" },
+      { id: "posisiLangganan",label: "POSISI LANGGANAN",  title: "LAPORAN POSISI LANGGANAN",                     sub: "REKAPITULASI SAMBUNGAN AKTIF, BEREKENING, KUBIKASI (M3) & RUPIAH PER DAERAH", signerType: "UTAMA" },
+      { id: "posisiSr",       label: "POSISI SR",         title: "REKAPITULASI POSISI SAMBUNGAN RUMAH (SR)",     sub: "MUTASI BULAN INI & AKUMULASI POSISI SR SAMPAI DENGAN BULAN INI", signerType: "UTAMA" },
+      { id: "jualTarif",      label: "JUAL SESUAI TARIF", title: "PENJUALAN AIR MENURUT GOLONGAN TARIF",          sub: "RINCIAN JUMLAH LANGGANAN, PEMAKAIAN (M3), DAN RUPIAH KONSOLIDASI & PER WILAYAH", signerType: "UTAMA" },
+      { id: "trenTahunan",    label: "REKAP TAHUNAN",     title: "LAPORAN PERKEMBANGAN LANGGANAN, PENDAPATAN & M3",sub: "TREN BULANAN JANUARI - DESEMBER (TERHUBUNG OTOMATIS SETIAP BULAN)", signerType: "UTAMA" },
+      { id: "sambBaru",       label: "SAMB. BARU",        title: "LAPORAN PEMASANGAN SAMBUNGAN BARU",            sub: "DAFTAR REALISASI SAMBUNGAN BARU & SETORAN BIAYA PEMASANGAN", signerType: "HUMAS" },
+      { id: "putusSementara", label: "PUTUS SEMENTARA",   title: "LAPORAN PEMUTUSAN SEMENTARA",                  sub: "DAFTAR PELANGGAN PEMUTUSAN SEMENTARA OLEH BAG. DISTRIBUSI", signerType: "PELAYANAN" },
+      { id: "putusTotal",     label: "PUTUS TOTAL",       title: "LAPORAN PEMUTUSAN SAMBUNGAN (TOTAL)",          sub: "DAFTAR PEMUTUSAN TOTAL & NILAI TUNGGAKAN REKENING AIR", signerType: "PELAYANAN" },
+      { id: "balikNama",      label: "BALIK NAMA",        title: "LAPORAN BALIK NAMA PELANGGAN",                 sub: "PERUBAHAN KEPEMILIKAN NAMA REKENING PELANGGAN", signerType: "PELAYANAN" },
+      { id: "pindah",         label: "PEMINDAHAN",        title: "LAPORAN PEMINDAHAN ALAMAT / METER",            sub: "DAFTAR PERMOHONAN PEMINDAHAN LOKASI SAMBUNGAN", signerType: "PELAYANAN" },
+      { id: "aktifKembali",   label: "AKTIF KEMBALI",     title: "LAPORAN PENGAKTIFAN KEMBALI PELANGGAN",        sub: "PENGAKTIFAN STATUS REKENING PELANGGAN", signerType: "BACAMETER" },
+      { id: "sambKembali",    label: "SAMB. KEMBALI",     title: "LAPORAN PENYAMBUNGAN KEMBALI",                 sub: "PENYAMBUNGAN KEMBALI SAMBUNGAN YANG TERPUTUS", signerType: "PELAYANAN" },
+      { id: "gantiMeter",     label: "GANTI METER",       title: "LAPORAN PENGGANTIAN METER AIR",                sub: "PENGGANTIAN WATER METER (WM) RUSAK / BURAM", signerType: "PELAYANAN" },
+      { id: "aduan",          label: "PENGADUAN",         title: "LAPORAN PENGADUAN PELANGGAN",                  sub: "MONITORING TINDAK LANJUT KELUHAN PELANGGAN", signerType: "PELAYANAN" },
+      { id: "ubahTarif",      label: "UBAH TARIF",        title: "LAPORAN PERUBAHAN GOLONGAN TARIF",             sub: "MUTASI ALIH STATUS GOLONGAN TARIF PELANGGAN", signerType: "PELAYANAN" },
+      { id: "koreksi",        label: "KOREKSI",           title: "CATATAN KOREKSI LAPORAN",                      sub: "LOG PENYESUAIAN & KOREKSI DATA ADMINISTRASI LANGGANAN", signerType: "KABAG_ONLY" }
+    ];
+
+    // Format angka dengan pemisah titik ribuan (contoh: 1.200.000)
+    function formatNumber(n) {
+      const num = Math.round(Number(n) || 0);
+      const sign = num < 0 ? "-" : "";
+      const absStr = Math.abs(num).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+      return sign + absStr;
+    }
+
+    function formatDecimal(n) {
+      const val = Number(n) || 0;
+      const fixed = val.toFixed(2);
+      const parts = fixed.split(".");
+      parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+      return parts.join(",");
+    }
+
+    // Format Rupiah konsisten menggunakan "Rp. " dan titik pemisah ribuan (contoh: Rp. 1.200.000)
+    function formatRupiah(n) {
+      return "Rp. " + formatNumber(n);
+    }
+
+    function updateHeaderAndPrintMeta() {
+      const [tahun, bulan] = appState.activePeriodKey.split("-");
+      const prevKey = getPreviousPeriodKey(appState.activePeriodKey);
+      const hasPrev = !!appState.archives[prevKey];
+
+      const badge = document.getElementById("statusContinuityBadge");
+      badge.innerHTML = hasPrev
+        ? `<i data-lucide="link" class="w-3 h-3"></i><span>SALDO AWAL SR TERHUBUNG DARI ${prevKey.replace("-", " ")}</span>`
+        : `<i data-lucide="database" class="w-3 h-3"></i><span>PERIODE DASAR (${bulan} ${tahun}) • SIAP DILANJUTKAN KE BULAN BERIKUTNYA</span>`;
+
+      const mod = MODULES.find(m => m.id === activeTab) || MODULES[0];
+      document.getElementById("activeModuleTitle").textContent = mod.title;
+      document.getElementById("activeModuleSubtitle").textContent = `${mod.sub} — BULAN ${bulan} ${tahun}`;
+      document.getElementById("printReportTitle").textContent = mod.title;
+      document.getElementById("printReportPeriod").textContent = `BULAN : ${bulan} ${tahun}`;
+      document.getElementById("printTanggalTTD").textContent = appState.signers.tglCetak;
+
+      const s = appState.signers;
+      const tag = document.getElementById("moduleSignerTag");
+
+      if (mod.signerType === "UTAMA") {
+        tag.textContent = "TTD UTAMA: KABAG HUB. LANGGANAN & DIREKTUR";
+        document.getElementById("printOrgKiri").textContent = "PERUMDA TIRTA INDRAGIRI";
+        document.getElementById("printSubOrgKiri").textContent = "Kab. Indragiri Hilir";
+        document.getElementById("printNamaKiri").textContent = s.namaDirektur;
+        document.getElementById("printJabatanKiri").textContent = s.jabatanDirektur;
+
+        document.getElementById("printJabatanKanan").textContent = "Kabag Hubungan Langganan";
+        document.getElementById("printNamaKanan").textContent = s.namaKabag;
+        document.getElementById("printNikKanan").textContent = s.nikKabag;
+      } else {
+        tag.textContent = "TTD OPERASIONAL: KASUBBAG & KABAG HUB. LANGGANAN";
+        document.getElementById("printOrgKiri").textContent = "Kabag Hubungan Langganan";
+        document.getElementById("printSubOrgKiri").textContent = "";
+        document.getElementById("printNamaKiri").textContent = s.namaKabag;
+        document.getElementById("printJabatanKiri").textContent = s.nikKabag;
+
+        if (mod.signerType === "HUMAS") {
+          document.getElementById("printJabatanKanan").textContent = "Kasubbag Humas dan Pemasaran";
+          document.getElementById("printNamaKanan").textContent = s.namaHumas;
+          document.getElementById("printNikKanan").textContent = s.nikHumas;
+        } else if (mod.signerType === "BACAMETER") {
+          document.getElementById("printJabatanKanan").textContent = "Kasubbag Pembaca Meter";
+          document.getElementById("printNamaKanan").textContent = s.namaBacaMeter;
+          document.getElementById("printNikKanan").textContent = s.nikBacaMeter;
+        } else if (mod.signerType === "KABAG_ONLY") {
+          document.getElementById("printOrgKiri").textContent = "";
+          document.getElementById("printNamaKiri").textContent = "";
+          document.getElementById("printJabatanKiri").textContent = "";
+          document.getElementById("printJabatanKanan").textContent = "Kabag Hubungan Langganan";
+          document.getElementById("printNamaKanan").textContent = s.namaKabag;
+          document.getElementById("printNikKanan").textContent = s.nikKabag;
+        } else {
+          document.getElementById("printJabatanKanan").textContent = "Kasubbag Pelayanan";
+          document.getElementById("printNamaKanan").textContent = s.namaPelayanan;
+          document.getElementById("printNikKanan").textContent = s.nikPelayanan;
+        }
+      }
+
+      const listModules = ["sambBaru", "putusSementara", "putusTotal", "balikNama", "pindah", "aktifKembali", "sambKembali", "gantiMeter", "aduan", "ubahTarif", "koreksi"];
+      const filterEl = document.getElementById("filterWilayahWrapper");
+      const searchEl = document.getElementById("searchWrapper");
+      const addBtn = document.getElementById("btnAddRecord");
+
+      if (listModules.includes(activeTab)) {
+        filterEl.classList.toggle("hidden", activeTab === "koreksi");
+        searchEl.classList.remove("hidden");
+        addBtn.classList.remove("hidden");
+      } else if (activeTab === "posisiSr" || activeTab === "jualTarif") {
+        filterEl.classList.remove("hidden");
+        searchEl.classList.add("hidden");
+        addBtn.classList.add("hidden");
+      } else {
+        filterEl.classList.add("hidden");
+        searchEl.classList.add("hidden");
+        addBtn.classList.add("hidden");
+      }
+      lucide.createIcons();
+    }
+
+    function renderNavTabs() {
+      const nav = document.getElementById("navTabs");
+      nav.innerHTML = MODULES.map(m => {
+        const isActive = m.id === activeTab;
+        return `
+          <button onclick="switchTab('${m.id}')"
+            class="px-3 py-1.5 rounded-lg transition cursor-pointer ${isActive ? 'bg-white text-blue-950 shadow font-extrabold' : 'text-sky-100 hover:bg-blue-800/70'}">
+            ${m.label}
+          </button>
+        `;
+      }).join("");
+    }
+
+    function switchTab(tabId) {
+      activeTab = tabId;
+      document.getElementById("searchInput").value = "";
+      renderNavTabs();
+      updateHeaderAndPrintMeta();
+      renderActiveTab();
+    }
+
+    function populateWilayahFilter() {
+      const sel = document.getElementById("filterWilayah");
+      sel.innerHTML = `<option value="ALL">SEMUA WILAYAH (24 DAERAH)</option>` +
+        DAERAH_LIST.map(d => `<option value="${d.nama}">${d.no}. ${d.nama}</option>`).join("");
+    }
+
+    // =========================================================================
+    // 7. RENDERER SETIAP MODUL LAPORAN
+    // =========================================================================
+    let chartInstances = [];
+    function destroyCharts() {
+      chartInstances.forEach(c => c.destroy());
+      chartInstances = [];
+    }
+
+    function renderActiveTab() {
+      destroyCharts();
+      const viewport = document.getElementById("appViewport");
+      const data = getCurrentMonthData();
+      const calc = computeFullReport();
+
+      switch (activeTab) {
+        case "dashboard":      renderDashboard(viewport, data, calc); break;
+        case "posisiLangganan":renderPosisiLangganan(viewport, data, calc); break;
+        case "posisiSr":       renderPosisiSR(viewport, data, calc); break;
+        case "jualTarif":      renderJualTarif(viewport, data, calc); break;
+        case "trenTahunan":    renderTrenTahunan(viewport, calc); break;
+        case "sambBaru":       renderListModule(viewport, "sambBaru", data.sambBaru); break;
+        case "putusSementara": renderListModule(viewport, "putusSementara", data.putusSementara); break;
+        case "putusTotal":     renderListModule(viewport, "putusTotal", data.putusTotal); break;
+        case "balikNama":      renderListModule(viewport, "balikNama", data.balikNama); break;
+        case "pindah":         renderListModule(viewport, "pindah", data.pindah); break;
+        case "aktifKembali":   renderListModule(viewport, "aktifKembali", data.aktifKembali); break;
+        case "sambKembali":    renderListModule(viewport, "sambKembali", data.sambKembali); break;
+        case "gantiMeter":     renderListModule(viewport, "gantiMeter", data.gantiMeter); break;
+        case "aduan":          renderListModule(viewport, "aduan", data.aduan); break;
+        case "ubahTarif":      renderListModule(viewport, "ubahTarif", data.ubahTarif); break;
+        case "koreksi":        renderListModule(viewport, "koreksi", data.koreksi); break;
+      }
+      lucide.createIcons();
+    }
+
+    // --- A. DASHBOARD EKSEKUTIF ---
+    function renderDashboard(el, data, calc) {
+      const totalSetoranSB = data.sambBaru.reduce((s, r) => s + Number(r.setoran || 0), 0);
+      const totalTunggakanPT = data.putusTotal.reduce((s, r) => s + Number(r.tunggakan || 0), 0);
+
+      el.innerHTML = `
+        <!-- KPI CARDS -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+          <div class="bg-white rounded-xl p-4 shadow-sm border-l-4 border-blue-800">
+            <div class="flex justify-between items-start">
+              <div>
+                <p class="text-[11px] font-bold text-slate-500 uppercase">TOTAL SAMBUNGAN (SR)</p>
+                <h3 class="text-2xl font-extrabold text-blue-950 mt-1">${formatNumber(calc.totalSemuaSR)} <span class="text-xs font-semibold text-slate-500">SR</span></h3>
+              </div>
+              <div class="p-2 bg-blue-50 text-blue-800 rounded-lg"><i data-lucide="users" class="w-5 h-5"></i></div>
+            </div>
+            <p class="text-[11px] text-slate-600 mt-2">Aktif: <strong class="text-emerald-700">${formatNumber(calc.totPosisi.aktif)}</strong> | Non-Aktif: <strong class="text-amber-600">${formatNumber(calc.totPosisi.tidak_aktif)}</strong></p>
+          </div>
+
+          <div class="bg-white rounded-xl p-4 shadow-sm border-l-4 border-emerald-600">
+            <div class="flex justify-between items-start">
+              <div>
+                <p class="text-[11px] font-bold text-slate-500 uppercase">PENDAPATAN REKENING AIR</p>
+                <h3 class="text-xl font-extrabold text-emerald-700 mt-1">${formatRupiah(calc.totPosisi.rp)}</h3>
+              </div>
+              <div class="p-2 bg-emerald-50 text-emerald-700 rounded-lg"><i data-lucide="banknote" class="w-5 h-5"></i></div>
+            </div>
+            <p class="text-[11px] text-slate-600 mt-2">Berekening: <strong>${formatNumber(calc.totPosisi.berekening)} SR</strong> | Rata2: <strong>${formatRupiah(calc.rataHargaAir)}/M³</strong></p>
+          </div>
+
+          <div class="bg-white rounded-xl p-4 shadow-sm border-l-4 border-sky-500">
+            <div class="flex justify-between items-start">
+              <div>
+                <p class="text-[11px] font-bold text-slate-500 uppercase">PEMAKAIAN KUBIKASI AIR</p>
+                <h3 class="text-2xl font-extrabold text-sky-800 mt-1">${formatNumber(calc.totPosisi.m3)} <span class="text-xs font-semibold text-slate-500">M³</span></h3>
+              </div>
+              <div class="p-2 bg-sky-50 text-sky-700 rounded-lg"><i data-lucide="droplets" class="w-5 h-5"></i></div>
+            </div>
+            <p class="text-[11px] text-slate-600 mt-2">Rata-rata Konsumsi: <strong>${formatDecimal(calc.rataKonsumsi)} M³/SR</strong></p>
+          </div>
+
+          <div class="bg-white rounded-xl p-4 shadow-sm border-l-4 border-amber-500">
+            <div class="flex justify-between items-start">
+              <div>
+                <p class="text-[11px] font-bold text-slate-500 uppercase">MUTASI PELANGGAN BULAN INI</p>
+                <h3 class="text-lg font-extrabold text-slate-800 mt-1">+${data.sambBaru.length} Baru | -${data.putusTotal.length} Putus</h3>
+              </div>
+              <div class="p-2 bg-amber-50 text-amber-700 rounded-lg"><i data-lucide="activity" class="w-5 h-5"></i></div>
+            </div>
+            <p class="text-[11px] text-slate-600 mt-2">S.Kembali: <strong>+${data.sambKembali.length}</strong> | G.Meter: <strong>${data.gantiMeter.length}</strong> | B.Nama: <strong>${data.balikNama.length}</strong></p>
+          </div>
+        </div>
+
+        <!-- GRAFIK & KOMPOSISI -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-6">
+          <div class="lg:col-span-2 bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+            <h4 class="text-xs font-bold text-blue-950 uppercase mb-3">TOP 10 DAERAH PELAYANAN BERDASARKAN PENDAPATAN AIR (RP.)</h4>
+            <div class="h-64"><canvas id="chartDaerahRp"></canvas></div>
+          </div>
+          <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+            <h4 class="text-xs font-bold text-blue-950 uppercase mb-3">KOMPOSISI PELANGGAN (DOMESTIK VS NON DOMESTIK)</h4>
+            <div class="h-52"><canvas id="chartKomposisi"></canvas></div>
+            <div class="mt-3 pt-2 border-t text-[11px] space-y-1">
+              <div class="flex justify-between"><span>Domestik (NNA, NNB, Sosial):</span><strong>${formatNumber(calc.domestikSR)} SR (${((calc.domestikSR/calc.totalSemuaSR)*100).toFixed(1)}%)</strong></div>
+              <div class="flex justify-between"><span>Non Domestik (NA, NB, NC, Ind):</span><strong>${formatNumber(calc.nonDomestikSR)} SR (${((calc.nonDomestikSR/calc.totalSemuaSR)*100).toFixed(1)}%)</strong></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RINGKASAN OPERASIONAL SUB-BAGIAN -->
+        <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+          <h4 class="text-xs font-bold text-blue-950 uppercase mb-3">RINGKASAN KEGIATAN OPERASIONAL HUBUNGAN LANGGANAN (${calc.bulan} ${calc.tahun})</h4>
+          <div class="grid grid-cols-2 md:grid-cols-5 gap-3 text-xs">
+            <div class="p-3 rounded-lg bg-slate-50 border">
+              <span class="text-[10px] font-bold text-slate-500 block">SAMBUNGAN BARU</span>
+              <span class="text-base font-extrabold text-blue-900">${data.sambBaru.length} SR</span>
+              <span class="text-[10px] text-emerald-700 block font-semibold">${formatRupiah(totalSetoranSB)}</span>
+            </div>
+            <div class="p-3 rounded-lg bg-slate-50 border">
+              <span class="text-[10px] font-bold text-slate-500 block">PEMUTUSAN TOTAL</span>
+              <span class="text-base font-extrabold text-rose-700">${data.putusTotal.length} SR</span>
+              <span class="text-[10px] text-rose-600 block font-semibold">Tunggakan: ${formatRupiah(totalTunggakanPT)}</span>
+            </div>
+            <div class="p-3 rounded-lg bg-slate-50 border">
+              <span class="text-[10px] font-bold text-slate-500 block">PUTUS SEMENTARA</span>
+              <span class="text-base font-extrabold text-amber-700">${data.putusSementara.length} SR</span>
+              <span class="text-[10px] text-slate-500 block">Penertiban Distribusi</span>
+            </div>
+            <div class="p-3 rounded-lg bg-slate-50 border">
+              <span class="text-[10px] font-bold text-slate-500 block">SAMB. & AKTIF KEMBALI</span>
+              <span class="text-base font-extrabold text-emerald-700">${data.sambKembali.length + data.aktifKembali.length} SR</span>
+              <span class="text-[10px] text-slate-500 block">S.Kembali: ${data.sambKembali.length} | Aktif: ${data.aktifKembali.length}</span>
+            </div>
+            <div class="p-3 rounded-lg bg-slate-50 border">
+              <span class="text-[10px] font-bold text-slate-500 block">GANTI METER & B.NAMA</span>
+              <span class="text-base font-extrabold text-sky-800">${data.gantiMeter.length} WM / ${data.balikNama.length} BN</span>
+              <span class="text-[10px] text-slate-500 block">Ubah Tarif: ${data.ubahTarif.length} | Aduan: ${data.aduan.length}</span>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const top10 = [...calc.posisiLangganan].sort((a, b) => b.rp - a.rp).slice(0, 10);
+      const ctx1 = document.getElementById("chartDaerahRp").getContext("2d");
+      chartInstances.push(new Chart(ctx1, {
+        type: "bar",
+        data: {
+          labels: top10.map(d => d.daerah),
+          datasets: [{
+            label: "Pendapatan Air (Rp.)",
+            data: top10.map(d => d.rp),
+            backgroundColor: "#1e40af",
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { y: { ticks: { callback: v => "Rp. " + formatNumber(v / 1000000) + " Jt" } } }
+        }
+      }));
+
+      const ctx2 = document.getElementById("chartKomposisi").getContext("2d");
+      chartInstances.push(new Chart(ctx2, {
+        type: "doughnut",
+        data: {
+          labels: ["Domestik", "Non Domestik"],
+          datasets: [{
+            data: [calc.domestikSR, calc.nonDomestikSR],
+            backgroundColor: ["#0284c7", "#f59e0b"]
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+      }));
+    }
+
+    // --- B. LAPORAN POSISI LANGGANAN (DENGAN WARNA KHUSUS PER TARIF & FORMAT RP.) ---
+    function renderPosisiLangganan(el, data, calc) {
+      const t = calc.totPosisi;
+      el.innerHTML = `
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto p-3">
+          <table class="w-full text-[11px] border-collapse">
+            <thead>
+              <tr class="bg-slate-100 text-slate-800 uppercase font-bold text-center">
+                <th rowspan="2" class="border border-slate-300 px-2 py-2">NO</th>
+                <th rowspan="2" class="border border-slate-300 px-2 py-2 text-left">DAERAH PELAYANAN</th>
+                <th colspan="7" class="border border-slate-300 px-2 py-1.5 bg-slate-200">JUMLAH SAMBUNGAN PER GOLONGAN TARIF</th>
+                <th rowspan="2" class="border border-slate-300 px-2 py-2 bg-emerald-100">AKTIF</th>
+                <th rowspan="2" class="border border-slate-300 px-2 py-2 bg-amber-100">TIDAK AKTIF</th>
+                <th colspan="2" class="border border-slate-300 px-2 py-1.5 bg-sky-100">STATUS REKENING</th>
+                <th colspan="2" class="border border-slate-300 px-2 py-1.5 bg-indigo-100">JUMLAH PEMAKAIAN</th>
+              </tr>
+              <tr class="uppercase font-bold text-center text-[10px]">
+                <th class="border border-slate-300 px-1.5 py-1 tarif-nna">NNA</th>
+                <th class="border border-slate-300 px-1.5 py-1 tarif-nnb">NNB</th>
+                <th class="border border-slate-300 px-1.5 py-1 tarif-na">NA</th>
+                <th class="border border-slate-300 px-1.5 py-1 tarif-nb">NB</th>
+                <th class="border border-slate-300 px-1.5 py-1 tarif-nc">NC</th>
+                <th class="border border-slate-300 px-1.5 py-1 tarif-so">SOSIAL</th>
+                <th class="border border-slate-300 px-1.5 py-1 tarif-in">INDUSTRI</th>
+                <th class="border border-slate-300 px-1.5 py-1 bg-sky-50">BEREKENING</th>
+                <th class="border border-slate-300 px-1.5 py-1 bg-sky-50">TAK BEREKENING</th>
+                <th class="border border-slate-300 px-1.5 py-1 bg-indigo-50">M³</th>
+                <th class="border border-slate-300 px-2 py-1 bg-indigo-50">JUMLAH (Rp.)</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${calc.posisiLangganan.map(r => `
+                <tr class="hover:bg-slate-100/70 border-b border-slate-200">
+                  <td class="border border-slate-300 px-2 py-1.5 text-center">${r.no}</td>
+                  <td class="border border-slate-300 px-2 py-1.5 font-semibold whitespace-nowrap">${r.daerah}</td>
+                  <td class="border border-slate-300 px-1.5 py-1.5 text-right row-tarif-nna font-medium">${formatNumber(r.nn_a)}</td>
+                  <td class="border border-slate-300 px-1.5 py-1.5 text-right row-tarif-nnb font-medium">${formatNumber(r.nn_b)}</td>
+                  <td class="border border-slate-300 px-1.5 py-1.5 text-right row-tarif-na font-medium">${formatNumber(r.niaga_a)}</td>
+                  <td class="border border-slate-300 px-1.5 py-1.5 text-right row-tarif-nb font-medium">${formatNumber(r.niaga_b)}</td>
+                  <td class="border border-slate-300 px-1.5 py-1.5 text-right row-tarif-nc font-medium">${formatNumber(r.niaga_c)}</td>
+                  <td class="border border-slate-300 px-1.5 py-1.5 text-right row-tarif-so font-medium">${formatNumber(r.sosial)}</td>
+                  <td class="border border-slate-300 px-1.5 py-1.5 text-right row-tarif-in font-medium">${formatNumber(r.industri)}</td>
+                  <td class="border border-slate-300 px-1.5 py-1.5 text-right font-bold text-emerald-800">${formatNumber(r.aktif)}</td>
+                  <td class="border border-slate-300 px-1.5 py-1.5 text-right text-amber-700">${formatNumber(r.tidak_aktif)}</td>
+                  <td class="border border-slate-300 px-1.5 py-1.5 text-right font-semibold">${formatNumber(r.berekening)}</td>
+                  <td class="border border-slate-300 px-1.5 py-1.5 text-right ${r.tak_berekening < 0 ? 'text-rose-600 font-bold' : ''}">${formatNumber(r.tak_berekening)}</td>
+                  <td class="border border-slate-300 px-1.5 py-1.5 text-right">${formatNumber(r.m3)}</td>
+                  <td class="border border-slate-300 px-2 py-1.5 text-right font-semibold whitespace-nowrap">${formatRupiah(r.rp)}</td>
+                </tr>
+              `).join("")}
+              <tr class="total-row bg-slate-200 font-extrabold text-slate-900">
+                <td colspan="2" class="border border-slate-400 px-2 py-2 text-center uppercase">T O T A L</td>
+                <td class="border border-slate-400 px-1.5 py-2 text-right tarif-nna">${formatNumber(t.nn_a)}</td>
+                <td class="border border-slate-400 px-1.5 py-2 text-right tarif-nnb">${formatNumber(t.nn_b)}</td>
+                <td class="border border-slate-400 px-1.5 py-2 text-right tarif-na">${formatNumber(t.niaga_a)}</td>
+                <td class="border border-slate-400 px-1.5 py-2 text-right tarif-nb">${formatNumber(t.niaga_b)}</td>
+                <td class="border border-slate-400 px-1.5 py-2 text-right tarif-nc">${formatNumber(t.niaga_c)}</td>
+                <td class="border border-slate-400 px-1.5 py-2 text-right tarif-so">${formatNumber(t.sosial)}</td>
+                <td class="border border-slate-400 px-1.5 py-2 text-right tarif-in">${formatNumber(t.industri)}</td>
+                <td class="border border-slate-400 px-1.5 py-2 text-right">${formatNumber(t.aktif)}</td>
+                <td class="border border-slate-400 px-1.5 py-2 text-right">${formatNumber(t.tidak_aktif)}</td>
+                <td class="border border-slate-400 px-1.5 py-2 text-right">${formatNumber(t.berekening)}</td>
+                <td class="border border-slate-400 px-1.5 py-2 text-right">${formatNumber(t.tak_berekening)}</td>
+                <td class="border border-slate-400 px-1.5 py-2 text-right">${formatNumber(t.m3)}</td>
+                <td class="border border-slate-400 px-2 py-2 text-right whitespace-nowrap">${formatRupiah(t.rp)}</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <!-- Legenda Warna Golongan & Keterangan Domestik/Non Domestik -->
+          <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+            <table class="w-full max-w-sm border-collapse">
+              <tr><td colspan="3" class="font-bold pb-1">Keterangan :</td></tr>
+              <tr>
+                <td class="border border-slate-300 px-2 py-1 font-semibold">Pelanggan Domestik (NNA, NNB, Sosial)</td>
+                <td class="border border-slate-300 px-2 py-1 text-right font-bold">${formatNumber(calc.domestikSR)}</td>
+                <td class="border border-slate-300 px-2 py-1">SR</td>
+              </tr>
+              <tr>
+                <td class="border border-slate-300 px-2 py-1 font-semibold">Pelanggan Non Domestik (NA, NB, NC, Industri)</td>
+                <td class="border border-slate-300 px-2 py-1 text-right font-bold">${formatNumber(calc.nonDomestikSR)}</td>
+                <td class="border border-slate-300 px-2 py-1">SR</td>
+              </tr>
+              <tr class="bg-slate-100 font-extrabold">
+                <td class="border border-slate-400 px-2 py-1">Jumlah Total Sambungan</td>
+                <td class="border border-slate-400 px-2 py-1 text-right">${formatNumber(calc.totalSemuaSR)}</td>
+                <td class="border border-slate-400 px-2 py-1">SR</td>
+              </tr>
+            </table>
+            <div class="bg-blue-50/70 border border-blue-200 rounded-lg p-3 text-[11px] text-blue-950 flex flex-col justify-between">
+              <div>
+                <p class="font-bold uppercase mb-1">INDIKATOR RATA-RATA BULAN ${calc.bulan} ${calc.tahun}:</p>
+                <p>• Rata-rata Harga Air: <strong>${formatRupiah(calc.rataHargaAir)} / M³</strong></p>
+                <p>• Rata-rata Pemakaian Air Pelanggan Aktif: <strong>${formatDecimal(calc.rataKonsumsi)} M³ / SR</strong></p>
+              </div>
+              <div class="mt-2 pt-2 border-t border-blue-200 flex flex-wrap gap-1.5">
+                ${GOLONGAN_LIST.map(g => renderGolBadge(g.kode)).join("")}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- C. REKAPITULASI POSISI SR (BAGIAN 1: BULAN INI + BAGIAN 2: AKUMULASI S/D BULAN INI) ---
+    function renderPosisiSR(el, data, calc) {
+      const selectedWil = document.getElementById("filterWilayah").value;
+
+      // Data Bagian 1: Mutasi Bulan Ini
+      const rows = GOLONGAN_LIST.map((g, idx) => {
+        const s = selectedWil === "ALL" ? calc.srKonsolidasi[g.kode] : calc.srByDaerah[selectedWil][g.kode];
+        return { no: idx + 1, ...g, ...s };
+      });
+
+      const tot = rows.reduce((a, r) => {
+        a.awal += r.awal; a.baru += r.baru; a.pKembali += r.pKembali;
+        a.putus += r.putus; a.alihStatus += r.alihStatus; a.akhir += r.akhir;
+        return a;
+      }, { awal:0, baru:0, pKembali:0, putus:0, alihStatus:0, akhir:0 });
+
+      // Data Bagian 2: Akumulasi Mutasi dari Bulan Sebelumnya s/d Bulan Ini
+      const ytdRows = GOLONGAN_LIST.map((g, idx) => {
+        const s = selectedWil === "ALL" ? calc.srYtdKonsolidasi[g.kode] : calc.srYtdByDaerah[selectedWil][g.kode];
+        return { no: idx + 1, ...g, ...s };
+      });
+
+      const ytdTot = ytdRows.reduce((a, r) => {
+        a.awal += r.awal; a.baru += r.baru; a.pKembali += r.pKembali;
+        a.putus += r.putus; a.alihStatus += r.alihStatus; a.akhir += r.akhir;
+        return a;
+      }, { awal:0, baru:0, pKembali:0, putus:0, alihStatus:0, akhir:0 });
+
+      const catatan = selectedWil !== "ALL" && data.catatanOperasional[selectedWil]
+        ? `<div class="mt-3 p-2.5 bg-amber-50 border border-amber-300 rounded-lg text-xs text-amber-900 font-semibold">Cat: ${data.catatanOperasional[selectedWil]}</div>`
+        : "";
+
+      el.innerHTML = `
+        <div class="space-y-5">
+          <!-- BAGIAN 1: POSISI SR BULAN INI -->
+          <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 overflow-x-auto">
+            <div class="no-print mb-3 flex flex-wrap items-center justify-between gap-2 bg-sky-50 border border-sky-200 p-2.5 rounded-lg text-xs">
+              <span class="font-bold text-blue-950">I. POSISI SR BULAN ${calc.bulan} ${calc.tahun} — WILAYAH: ${selectedWil === "ALL" ? "KONSOLIDASI (24 DAERAH)" : selectedWil}</span>
+              <span class="text-slate-600">Rumus: <strong>Akhir Bulan = Awal Bulan + Samb. Baru + Samb. Kembali - Putus Total + Alih Status</strong></span>
+            </div>
+            <h4 class="text-xs font-bold text-blue-950 uppercase mb-2">A. MUTASI POSISI SAMBUNGAN RUMAH (SR) BULAN ${calc.bulan} ${calc.tahun}</h4>
+
+            <table class="w-full text-xs border-collapse">
+              <thead>
+                <tr class="bg-slate-100 uppercase font-bold text-center">
+                  <th rowspan="2" class="border border-slate-300 px-2 py-2">NO</th>
+                  <th rowspan="2" class="border border-slate-300 px-3 py-2 text-left">GOLONGAN TARIF</th>
+                  <th colspan="2" class="border border-slate-300 px-2 py-1.5 bg-blue-50">AWAL BULAN (BULAN LALU)</th>
+                  <th colspan="2" class="border border-slate-300 px-2 py-1.5 bg-emerald-50">SAMBUNGAN BARU (+)</th>
+                  <th colspan="2" class="border border-slate-300 px-2 py-1.5 bg-teal-50">SAMBUNG KEMBALI (+)</th>
+                  <th colspan="2" class="border border-slate-300 px-2 py-1.5 bg-rose-50">PUTUS TOTAL (-)</th>
+                  <th colspan="2" class="border border-slate-300 px-2 py-1.5 bg-amber-50">ALIH STATUS (+/-)</th>
+                  <th colspan="2" class="border border-slate-300 px-2 py-1.5 bg-indigo-100">AKHIR BULAN (SR)</th>
+                </tr>
+                <tr class="bg-slate-100 uppercase font-bold text-center text-[10px]">
+                  <th class="border border-slate-300 px-2 py-1">SR</th><th class="border border-slate-300 px-1.5 py-1">%</th>
+                  <th class="border border-slate-300 px-2 py-1">SR</th><th class="border border-slate-300 px-1.5 py-1">%</th>
+                  <th class="border border-slate-300 px-2 py-1">SR</th><th class="border border-slate-300 px-1.5 py-1">%</th>
+                  <th class="border border-slate-300 px-2 py-1">SR</th><th class="border border-slate-300 px-1.5 py-1">%</th>
+                  <th class="border border-slate-300 px-2 py-1">SR</th><th class="border border-slate-300 px-1.5 py-1">%</th>
+                  <th class="border border-slate-300 px-2 py-1">SR</th><th class="border border-slate-300 px-1.5 py-1">%</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rows.map(r => {
+                  const pAwal = tot.awal > 0 ? (r.awal / tot.awal * 100) : 0;
+                  const pBaru = tot.awal > 0 ? (r.baru / tot.awal * 100) : 0;
+                  const pKemb = tot.awal > 0 ? (r.pKembali / tot.awal * 100) : 0;
+                  const pPutus = tot.awal > 0 ? (r.putus / tot.awal * 100) : 0;
+                  const pAlih = tot.awal > 0 ? (r.alihStatus / tot.awal * 100) : 0;
+                  const pAkhir = tot.akhir > 0 ? (r.akhir / tot.akhir * 100) : 0;
+
+                  return `
+                    <tr class="${r.rowClass} hover:brightness-95 transition">
+                      <td class="border border-slate-300 px-2 py-2 text-center font-semibold">${r.no}</td>
+                      <td class="border border-slate-300 px-3 py-2 font-bold">
+                        <div class="flex items-center justify-between gap-2">
+                          <span>${r.nama}</span>
+                          ${renderGolBadge(r.kode)}
+                        </div>
+                      </td>
+                      <td class="border border-slate-300 px-2 py-2 text-right font-semibold">
+                        ${selectedWil !== "ALL"
+                          ? `<input type="number" value="${r.awal}" onchange="updateSaldoAwalSR('${selectedWil}', '${r.kode}', this.value)" class="w-20 text-right border border-blue-400 rounded px-1 py-0.5 bg-white font-bold" />`
+                          : formatNumber(r.awal)}
+                      </td>
+                      <td class="border border-slate-300 px-1.5 py-2 text-right text-slate-600">${formatDecimal(pAwal)}</td>
+                      <td class="border border-slate-300 px-2 py-2 text-right text-emerald-800 font-bold">${formatNumber(r.baru)}</td>
+                      <td class="border border-slate-300 px-1.5 py-2 text-right text-slate-600">${formatDecimal(pBaru)}</td>
+                      <td class="border border-slate-300 px-2 py-2 text-right text-teal-800 font-bold">${formatNumber(r.pKembali)}</td>
+                      <td class="border border-slate-300 px-1.5 py-2 text-right text-slate-600">${formatDecimal(pKemb)}</td>
+                      <td class="border border-slate-300 px-2 py-2 text-right text-rose-700 font-bold">${formatNumber(r.putus)}</td>
+                      <td class="border border-slate-300 px-1.5 py-2 text-right text-slate-600">${formatDecimal(pPutus)}</td>
+                      <td class="border border-slate-300 px-2 py-2 text-right font-bold">${formatNumber(r.alihStatus)}</td>
+                      <td class="border border-slate-300 px-1.5 py-2 text-right text-slate-600">${formatDecimal(pAlih)}</td>
+                      <td class="border border-slate-300 px-2 py-2 text-right font-extrabold text-blue-950">${formatNumber(r.akhir)}</td>
+                      <td class="border border-slate-300 px-1.5 py-2 text-right font-semibold">${formatDecimal(pAkhir)}</td>
+                    </tr>
+                  `;
+                }).join("")}
+                <tr class="total-row bg-slate-200 font-extrabold">
+                  <td colspan="2" class="border border-slate-400 px-3 py-2 text-center uppercase">T O T A L</td>
+                  <td class="border border-slate-400 px-2 py-2 text-right">${formatNumber(tot.awal)}</td>
+                  <td class="border border-slate-400 px-1.5 py-2 text-right">100,00</td>
+                  <td class="border border-slate-400 px-2 py-2 text-right">${formatNumber(tot.baru)}</td>
+                  <td class="border border-slate-400 px-1.5 py-2 text-right">${tot.awal > 0 ? formatDecimal(tot.baru/tot.awal*100) : "0,00"}</td>
+                  <td class="border border-slate-400 px-2 py-2 text-right">${formatNumber(tot.pKembali)}</td>
+                  <td class="border border-slate-400 px-1.5 py-2 text-right">${tot.awal > 0 ? formatDecimal(tot.pKembali/tot.awal*100) : "0,00"}</td>
+                  <td class="border border-slate-400 px-2 py-2 text-right">${formatNumber(tot.putus)}</td>
+                  <td class="border border-slate-400 px-1.5 py-2 text-right">${tot.awal > 0 ? formatDecimal(tot.putus/tot.awal*100) : "0,00"}</td>
+                  <td class="border border-slate-400 px-2 py-2 text-right">${formatNumber(tot.alihStatus)}</td>
+                  <td class="border border-slate-400 px-1.5 py-2 text-right">${tot.awal > 0 ? formatDecimal(tot.alihStatus/tot.awal*100) : "0,00"}</td>
+                  <td class="border border-slate-400 px-2 py-2 text-right">${formatNumber(tot.akhir)}</td>
+                  <td class="border border-slate-400 px-1.5 py-2 text-right">100,00</td>
+                </tr>
+              </tbody>
+            </table>
+            ${catatan}
+          </div>
+
+          <!-- BAGIAN 2: POSISI SR SAMPAI DENGAN BULAN INI (AKUMULASI DARI BULAN SEBELUMNYA S/D BULAN INI) -->
+          <div class="bg-white rounded-xl shadow-sm border-2 border-indigo-200 p-4 overflow-x-auto">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <h4 class="text-xs font-bold text-indigo-950 uppercase">
+                B. POSISI SR SAMPAI DENGAN BULAN INI (${calc.ytdStartMonthName} S/D ${calc.bulan} ${calc.tahun})
+              </h4>
+              <span class="no-print text-[11px] bg-indigo-50 text-indigo-900 border border-indigo-200 px-2.5 py-0.5 rounded-full font-semibold">
+                Penjumlahan Sambungan Baru, Putus Total, Sambung Kembali & Alih Status dari Bulan Sebelumnya s/d Bulan Ini
+              </span>
+            </div>
+
+            <table class="w-full text-xs border-collapse">
+              <thead>
+                <tr class="bg-indigo-950 text-white uppercase font-bold text-center">
+                  <th rowspan="2" class="border border-slate-400 px-2 py-2">NO</th>
+                  <th rowspan="2" class="border border-slate-400 px-3 py-2 text-left">GOLONGAN TARIF</th>
+                  <th colspan="2" class="border border-slate-400 px-2 py-1.5 bg-blue-900">POSISI AWAL (${calc.ytdStartMonthName})</th>
+                  <th colspan="2" class="border border-slate-400 px-2 py-1.5 bg-emerald-800">SAMBUNGAN BARU (+)</th>
+                  <th colspan="2" class="border border-slate-400 px-2 py-1.5 bg-rose-800">PUTUS TOTAL (-)</th>
+                  <th colspan="2" class="border border-slate-400 px-2 py-1.5 bg-teal-800">SAMBUNG KEMBALI (+)</th>
+                  <th colspan="2" class="border border-slate-400 px-2 py-1.5 bg-amber-700">ALIH STATUS (+/-)</th>
+                  <th colspan="2" class="border border-slate-400 px-2 py-1.5 bg-indigo-800">POSISI SR S/D BULAN INI</th>
+                </tr>
+                <tr class="bg-slate-100 text-slate-800 uppercase font-bold text-center text-[10px]">
+                  <th class="border border-slate-300 px-2 py-1">SR</th><th class="border border-slate-300 px-1.5 py-1">%</th>
+                  <th class="border border-slate-300 px-2 py-1">SR</th><th class="border border-slate-300 px-1.5 py-1">%</th>
+                  <th class="border border-slate-300 px-2 py-1">SR</th><th class="border border-slate-300 px-1.5 py-1">%</th>
+                  <th class="border border-slate-300 px-2 py-1">SR</th><th class="border border-slate-300 px-1.5 py-1">%</th>
+                  <th class="border border-slate-300 px-2 py-1">SR</th><th class="border border-slate-300 px-1.5 py-1">%</th>
+                  <th class="border border-slate-300 px-2 py-1">SR</th><th class="border border-slate-300 px-1.5 py-1">%</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${ytdRows.map(r => {
+                  const pAwal = ytdTot.awal > 0 ? (r.awal / ytdTot.awal * 100) : 0;
+                  const pBaru = ytdTot.awal > 0 ? (r.baru / ytdTot.awal * 100) : 0;
+                  const pPutus = ytdTot.awal > 0 ? (r.putus / ytdTot.awal * 100) : 0;
+                  const pKemb = ytdTot.awal > 0 ? (r.pKembali / ytdTot.awal * 100) : 0;
+                  const pAlih = ytdTot.awal > 0 ? (r.alihStatus / ytdTot.awal * 100) : 0;
+                  const pAkhir = ytdTot.akhir > 0 ? (r.akhir / ytdTot.akhir * 100) : 0;
+
+                  return `
+                    <tr class="${r.rowClass} hover:brightness-95 transition">
+                      <td class="border border-slate-300 px-2 py-2 text-center font-semibold">${r.no}</td>
+                      <td class="border border-slate-300 px-3 py-2 font-bold">
+                        <div class="flex items-center justify-between gap-2">
+                          <span>${r.nama}</span>
+                          ${renderGolBadge(r.kode)}
+                        </div>
+                      </td>
+                      <td class="border border-slate-300 px-2 py-2 text-right font-semibold">${formatNumber(r.awal)}</td>
+                      <td class="border border-slate-300 px-1.5 py-2 text-right text-slate-600">${formatDecimal(pAwal)}</td>
+                      <td class="border border-slate-300 px-2 py-2 text-right text-emerald-800 font-bold">${formatNumber(r.baru)}</td>
+                      <td class="border border-slate-300 px-1.5 py-2 text-right text-slate-600">${formatDecimal(pBaru)}</td>
+                      <td class="border border-slate-300 px-2 py-2 text-right text-rose-700 font-bold">${formatNumber(r.putus)}</td>
+                      <td class="border border-slate-300 px-1.5 py-2 text-right text-slate-600">${formatDecimal(pPutus)}</td>
+                      <td class="border border-slate-300 px-2 py-2 text-right text-teal-800 font-bold">${formatNumber(r.pKembali)}</td>
+                      <td class="border border-slate-300 px-1.5 py-2 text-right text-slate-600">${formatDecimal(pKemb)}</td>
+                      <td class="border border-slate-300 px-2 py-2 text-right font-bold">${formatNumber(r.alihStatus)}</td>
+                      <td class="border border-slate-300 px-1.5 py-2 text-right text-slate-600">${formatDecimal(pAlih)}</td>
+                      <td class="border border-slate-300 px-2 py-2 text-right font-extrabold text-indigo-950">${formatNumber(r.akhir)}</td>
+                      <td class="border border-slate-300 px-1.5 py-2 text-right font-semibold">${formatDecimal(pAkhir)}</td>
+                    </tr>
+                  `;
+                }).join("")}
+                <tr class="total-row bg-slate-200 font-extrabold">
+                  <td colspan="2" class="border border-slate-400 px-3 py-2 text-center uppercase">T O T A L S/D BULAN INI</td>
+                  <td class="border border-slate-400 px-2 py-2 text-right">${formatNumber(ytdTot.awal)}</td>
+                  <td class="border border-slate-400 px-1.5 py-2 text-right">100,00</td>
+                  <td class="border border-slate-400 px-2 py-2 text-right">${formatNumber(ytdTot.baru)}</td>
+                  <td class="border border-slate-400 px-1.5 py-2 text-right">${ytdTot.awal > 0 ? formatDecimal(ytdTot.baru/ytdTot.awal*100) : "0,00"}</td>
+                  <td class="border border-slate-400 px-2 py-2 text-right">${formatNumber(ytdTot.putus)}</td>
+                  <td class="border border-slate-400 px-1.5 py-2 text-right">${ytdTot.awal > 0 ? formatDecimal(ytdTot.putus/ytdTot.awal*100) : "0,00"}</td>
+                  <td class="border border-slate-400 px-2 py-2 text-right">${formatNumber(ytdTot.pKembali)}</td>
+                  <td class="border border-slate-400 px-1.5 py-2 text-right">${ytdTot.awal > 0 ? formatDecimal(ytdTot.pKembali/ytdTot.awal*100) : "0,00"}</td>
+                  <td class="border border-slate-400 px-2 py-2 text-right">${formatNumber(ytdTot.alihStatus)}</td>
+                  <td class="border border-slate-400 px-1.5 py-2 text-right">${ytdTot.awal > 0 ? formatDecimal(ytdTot.alihStatus/ytdTot.awal*100) : "0,00"}</td>
+                  <td class="border border-slate-400 px-2 py-2 text-right">${formatNumber(ytdTot.akhir)}</td>
+                  <td class="border border-slate-400 px-1.5 py-2 text-right">100,00</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function updateSaldoAwalSR(daerah, kodeGol, val) {
+      const data = getCurrentMonthData();
+      if (!data.posisiSrAwal[daerah]) data.posisiSrAwal[daerah] = {};
+      data.posisiSrAwal[daerah][kodeGol] = Number(val || 0);
+      saveAppState();
+      renderActiveTab();
+    }
+
+    // --- D. PENJUALAN AIR MENURUT GOLONGAN TARIF (WARNA PER TARIF & FORMAT RP.) ---
+    function renderJualTarif(el, data, calc) {
+      const selectedWil = document.getElementById("filterWilayah").value;
+      const isKonsolidasi = selectedWil === "ALL";
+
+      const rows = GOLONGAN_LIST.map((g, i) => {
+        const item = isKonsolidasi ? calc.jualKonsolidasi[g.kode] : data.jualTarif[selectedWil][g.kode];
+        return { no: i + 1, ...g, sr: item.sr, m3: item.m3, rp: item.rp };
+      });
+
+      const tot = rows.reduce((a, r) => { a.sr += Number(r.sr||0); a.m3 += Number(r.m3||0); a.rp += Number(r.rp||0); return a; }, { sr:0, m3:0, rp:0 });
+
+      el.innerHTML = `
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 overflow-x-auto">
+          <div class="no-print mb-3 flex flex-wrap items-center justify-between gap-2 bg-emerald-50 border border-emerald-200 p-2.5 rounded-lg text-xs">
+            <span class="font-bold text-emerald-950">WILAYAH: ${isKonsolidasi ? "I. KONSOLIDASI (SELURUH DAERAH)" : selectedWil}</span>
+            <span class="text-slate-600">${isKonsolidasi ? "Pilih salah satu daerah di filter kiri atas untuk mengedit angka DRD / Rekening Air per golongan." : "Anda dapat langsung mengubah angka Langganan, M3, dan Rupiah di bawah ini."}</span>
+          </div>
+
+          <table class="w-full text-xs border-collapse">
+            <thead>
+              <tr class="bg-slate-100 uppercase font-bold text-center">
+                <th class="border border-slate-300 px-3 py-2 w-12">NO</th>
+                <th class="border border-slate-300 px-3 py-2 text-left">GOLONGAN LANGGANAN</th>
+                <th class="border border-slate-300 px-3 py-2 text-right">JUMLAH LANGGANAN (SR)</th>
+                <th class="border border-slate-300 px-3 py-2 text-right">PEMAKAIAN AIR (M³)</th>
+                <th class="border border-slate-300 px-3 py-2 text-right">JUMLAH RUPIAH (Rp.)</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows.map(r => `
+                <tr class="${r.rowClass} hover:brightness-95 transition">
+                  <td class="border border-slate-300 px-3 py-2 text-center font-semibold">${r.no}</td>
+                  <td class="border border-slate-300 px-3 py-2 font-bold">
+                    <div class="flex items-center justify-between gap-2">
+                      <span>${r.nama}</span>
+                      ${renderGolBadge(r.kode)}
+                    </div>
+                  </td>
+                  <td class="border border-slate-300 px-3 py-2 text-right">
+                    ${!isKonsolidasi
+                      ? `<input type="number" value="${r.sr}" onchange="updateJualTarifCell('${selectedWil}', '${r.kode}', 'sr', this.value)" class="w-24 text-right border border-emerald-400 bg-white rounded px-2 py-1 font-bold" />`
+                      : formatNumber(r.sr)}
+                  </td>
+                  <td class="border border-slate-300 px-3 py-2 text-right">
+                    ${!isKonsolidasi
+                      ? `<input type="number" value="${r.m3}" onchange="updateJualTarifCell('${selectedWil}', '${r.kode}', 'm3', this.value)" class="w-28 text-right border border-emerald-400 bg-white rounded px-2 py-1 font-bold" />`
+                      : formatNumber(r.m3)}
+                  </td>
+                  <td class="border border-slate-300 px-3 py-2 text-right font-semibold whitespace-nowrap">
+                    ${!isKonsolidasi
+                      ? `<input type="number" value="${r.rp}" onchange="updateJualTarifCell('${selectedWil}', '${r.kode}', 'rp', this.value)" class="w-36 text-right border border-emerald-400 bg-white rounded px-2 py-1 font-bold" />`
+                      : formatRupiah(r.rp)}
+                  </td>
+                </tr>
+              `).join("")}
+              <tr class="total-row bg-slate-200 font-extrabold">
+                <td colspan="2" class="border border-slate-400 px-3 py-2 text-center uppercase">J U M L A H</td>
+                <td class="border border-slate-400 px-3 py-2 text-right">${formatNumber(tot.sr)}</td>
+                <td class="border border-slate-400 px-3 py-2 text-right">${formatNumber(tot.m3)}</td>
+                <td class="border border-slate-400 px-3 py-2 text-right whitespace-nowrap">${formatRupiah(tot.rp)}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function updateJualTarifCell(daerah, kodeGol, field, val) {
+      const data = getCurrentMonthData();
+      if (!data.jualTarif[daerah]) data.jualTarif[daerah] = {};
+      if (!data.jualTarif[daerah][kodeGol]) data.jualTarif[daerah][kodeGol] = { sr: 0, m3: 0, rp: 0 };
+      data.jualTarif[daerah][kodeGol][field] = Number(val || 0);
+      saveAppState();
+      renderActiveTab();
+    }
+
+    // --- E. REKAPITULASI TREN TAHUNAN (SAMBUNGAN, PENDAPATAN, KUBIKASI JAN-DES) ---
+    let annualMetric = "sr"; // 'sr' | 'rp' | 'm3'
+    function setAnnualMetric(m) {
+      annualMetric = m;
+      renderActiveTab();
+    }
+
+    function renderTrenTahunan(el, calc) {
+      const tahun = calc.tahun;
+      if (!appState.annualHistory[tahun]) appState.annualHistory[tahun] = buildDefaultAnnualHistory();
+      const hist = appState.annualHistory[tahun];
+
+      const metricLabels = {
+        sr: "LAPORAN JUMLAH SAMBUNGAN AKTIF (SR) TAHUN " + tahun,
+        rp: "LAPORAN JUMLAH PENDAPATAN REKENING AIR (Rp.) TAHUN " + tahun,
+        m3: "LAPORAN JUMLAH PEMAKAIAN KUBIKASI (M³) TAHUN " + tahun
+      };
+
+      const colTotals = Array(12).fill(0);
+      DAERAH_LIST.forEach(d => {
+        const arr = (hist[d.nama] && hist[d.nama][annualMetric]) || Array(12).fill(0);
+        for (let i = 0; i < 12; i++) colTotals[i] += Number(arr[i] || 0);
+      });
+
+      const formatCell = (val) => annualMetric === "rp" ? formatRupiah(val) : formatNumber(val);
+
+      el.innerHTML = `
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 overflow-x-auto">
+          <div class="no-print mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex gap-2">
+              <button onclick="setAnnualMetric('sr')" class="px-3 py-1.5 rounded-lg text-xs font-bold ${annualMetric==='sr' ? 'bg-blue-900 text-white' : 'bg-slate-100 text-slate-700'}">1. SAMBUNGAN AKTIF (SR)</button>
+              <button onclick="setAnnualMetric('rp')" class="px-3 py-1.5 rounded-lg text-xs font-bold ${annualMetric==='rp' ? 'bg-emerald-700 text-white' : 'bg-slate-100 text-slate-700'}">2. PENDAPATAN AIR (Rp.)</button>
+              <button onclick="setAnnualMetric('m3')" class="px-3 py-1.5 rounded-lg text-xs font-bold ${annualMetric==='m3' ? 'bg-sky-700 text-white' : 'bg-slate-100 text-slate-700'}">3. PEMAKAIAN KUBIKASI (M³)</button>
+            </div>
+            <span class="text-[11px] text-slate-500 font-semibold">*Kolom bulan aktif otomatis sinkron dengan laporan bulanan.</span>
+          </div>
+
+          <h4 class="text-xs font-bold text-center uppercase mb-2">${metricLabels[annualMetric]}</h4>
+          <table class="w-full text-[10px] border-collapse">
+            <thead>
+              <tr class="bg-slate-100 uppercase font-bold text-center">
+                <th class="border border-slate-300 px-1.5 py-2">NO</th>
+                <th class="border border-slate-300 px-2 py-2 text-left">DAERAH PELAYANAN</th>
+                ${BULAN_SHORT.map(b => `<th class="border border-slate-300 px-1.5 py-2">${b}</th>`).join("")}
+              </tr>
+            </thead>
+            <tbody>
+              ${DAERAH_LIST.map(d => {
+                const arr = (hist[d.nama] && hist[d.nama][annualMetric]) || Array(12).fill(0);
+                return `
+                  <tr class="hover:bg-slate-50">
+                    <td class="border border-slate-300 px-1.5 py-1 text-center">${d.no}</td>
+                    <td class="border border-slate-300 px-2 py-1 font-semibold whitespace-nowrap">${d.nama}</td>
+                    ${arr.map(v => `<td class="border border-slate-300 px-1.5 py-1 text-right whitespace-nowrap">${formatCell(v)}</td>`).join("")}
+                  </tr>
+                `;
+              }).join("")}
+              <tr class="total-row bg-slate-200 font-extrabold">
+                <td colspan="2" class="border border-slate-400 px-2 py-2 text-center uppercase">T O T A L</td>
+                ${colTotals.map(v => `<td class="border border-slate-400 px-1.5 py-2 text-right whitespace-nowrap">${formatCell(v)}</td>`).join("")}
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    // --- F. MODUL DAFTAR TRANSAKSI (SAMB BARU, PUTUS, B.NAMA, G.METER, DLL) ---
+    const MODULE_SCHEMAS = {
+      sambBaru: {
+        columns: [
+          { key: "daerah", label: "WILAYAH" },
+          { key: "nama", label: "NAMA LANGGANAN" },
+          { key: "register", label: "REGISTER" },
+          { key: "gol", label: "GOL", type: "gol" },
+          { key: "alamat", label: "ALAMAT" },
+          { key: "tglBayar", label: "TGL. BAYAR" },
+          { key: "setoran", label: "JUMLAH SETORAN", type: "money" },
+          { key: "tglPasang", label: "TGL. PASANG" },
+          { key: "ket", label: "KET" }
+        ],
+        sumField: "setoran"
+      },
+      putusSementara: {
+        columns: [
+          { key: "daerah", label: "WILAYAH" },
+          { key: "nama", label: "NAMA LANGGANAN" },
+          { key: "register", label: "REGISTER" },
+          { key: "gol", label: "GOL", type: "gol" },
+          { key: "alamat", label: "ALAMAT" },
+          { key: "tglPutus", label: "TGL. PUTUS" },
+          { key: "tunggakan", label: "TUNGGAKAN (Rp.)", type: "money" },
+          { key: "petugas", label: "PETUGAS" }
+        ],
+        sumField: "tunggakan"
+      },
+      putusTotal: {
+        columns: [
+          { key: "daerah", label: "WILAYAH" },
+          { key: "nama", label: "NAMA LANGGANAN" },
+          { key: "register", label: "REGISTER" },
+          { key: "gol", label: "GOL", type: "gol" },
+          { key: "alamat", label: "ALAMAT" },
+          { key: "tglPutus", label: "TGL. PUTUS" },
+          { key: "tunggakan", label: "TUNGGAKAN (Rp.)", type: "money" },
+          { key: "petugas", label: "PETUGAS" }
+        ],
+        sumField: "tunggakan"
+      },
+      balikNama: {
+        columns: [
+          { key: "daerah", label: "WILAYAH" },
+          { key: "namaLama", label: "NAMA LAMA" },
+          { key: "register", label: "REGISTER" },
+          { key: "alamat", label: "ALAMAT" },
+          { key: "namaBaru", label: "NAMA BARU" },
+          { key: "tanggal", label: "TANGGAL" },
+          { key: "gol", label: "GOL", type: "gol" },
+          { key: "jumlah", label: "JUMLAH (Rp.)", type: "money" }
+        ],
+        sumField: "jumlah"
+      },
+      pindah: {
+        columns: [
+          { key: "daerah", label: "WILAYAH" },
+          { key: "nama", label: "NAMA LANGGANAN" },
+          { key: "register", label: "REGISTER" },
+          { key: "alamatLama", label: "ALAMAT LAMA" },
+          { key: "alamatBaru", label: "ALAMAT BARU" },
+          { key: "tanggal", label: "TGL. PROSES" },
+          { key: "gol", label: "GOL", type: "gol" }
+        ]
+      },
+      aktifKembali: {
+        columns: [
+          { key: "daerah", label: "WILAYAH" },
+          { key: "nama", label: "NAMA LANGGANAN" },
+          { key: "register", label: "REGISTER" },
+          { key: "gol", label: "GOL", type: "gol" },
+          { key: "alamat", label: "ALAMAT" },
+          { key: "tglAktif", label: "TGL. AKTIF" },
+          { key: "petugas", label: "PETUGAS" },
+          { key: "rekening", label: "REKENING" },
+          { key: "jumlah", label: "JUMLAH (Rp.)", type: "money" }
+        ],
+        sumField: "jumlah"
+      },
+      sambKembali: {
+        columns: [
+          { key: "daerah", label: "WILAYAH" },
+          { key: "nama", label: "NAMA LANGGANAN" },
+          { key: "register", label: "REGISTER" },
+          { key: "gol", label: "GOL", type: "gol" },
+          { key: "alamat", label: "ALAMAT" },
+          { key: "tglPasang", label: "TGL. PASANG" },
+          { key: "petugas", label: "PETUGAS" },
+          { key: "tunggakan", label: "REK. TUNGGAKAN", type: "money" },
+          { key: "biaya", label: "BIAYA S.KEMBALI", type: "money" }
+        ],
+        sumField: "biaya"
+      },
+      gantiMeter: {
+        columns: [
+          { key: "daerah", label: "WILAYAH" },
+          { key: "nama", label: "NAMA LANGGANAN" },
+          { key: "register", label: "REGISTER" },
+          { key: "gol", label: "GOL", type: "gol" },
+          { key: "alamat", label: "ALAMAT" },
+          { key: "tglPasang", label: "TGL. PASANG" },
+          { key: "petugas", label: "PETUGAS" },
+          { key: "kondisi", label: "KONDISI WM" }
+        ]
+      },
+      aduan: {
+        columns: [
+          { key: "daerah", label: "WILAYAH" },
+          { key: "pelapor", label: "PELAPOR" },
+          { key: "register", label: "REGISTER" },
+          { key: "nama", label: "NAMA PELANGGAN" },
+          { key: "pengaduan", label: "ISI PENGADUAN" },
+          { key: "tglTerima", label: "TGL. DITERIMA" },
+          { key: "tglSelesai", label: "TGL. SELESAI" },
+          { key: "bagian", label: "BAGIAN" },
+          { key: "penyelesaian", label: "PENYELESAIAN" }
+        ]
+      },
+      ubahTarif: {
+        columns: [
+          { key: "daerah", label: "WILAYAH" },
+          { key: "nama", label: "NAMA LANGGANAN" },
+          { key: "register", label: "REGISTER" },
+          { key: "golLama", label: "TARIF LAMA", type: "gol" },
+          { key: "golBaru", label: "TARIF BARU", type: "gol" },
+          { key: "alamat", label: "ALAMAT" },
+          { key: "tanggal", label: "TANGGAL" },
+          { key: "ket", label: "KETERANGAN" }
+        ]
+      },
+      koreksi: {
+        columns: [
+          { key: "bulan", label: "PERIODE BULAN" },
+          { key: "uraian", label: "URAIAN KOREKSI DATA" },
+          { key: "ket", label: "KETERANGAN KOREKSI" }
+        ]
+      }
+    };
+
+    function renderListModule(el, modKey, list) {
+      const schema = MODULE_SCHEMAS[modKey];
+      const selectedWil = document.getElementById("filterWilayah").value;
+      const query = (document.getElementById("searchInput").value || "").toUpperCase();
+
+      const filtered = list.map((item, originalIndex) => ({ ...item, _idx: originalIndex })).filter(item => {
+        if (modKey !== "koreksi" && selectedWil !== "ALL" && item.daerah !== selectedWil) return false;
+        if (query) {
+          const text = Object.values(item).join(" ").toUpperCase();
+          if (!text.includes(query)) return false;
+        }
+        return true;
+      });
+
+      const totalSum = schema.sumField
+        ? filtered.reduce((acc, item) => acc + Number(item[schema.sumField] || 0), 0)
+        : 0;
+
+      el.innerHTML = `
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 overflow-x-auto">
+          <table class="w-full text-[11px] border-collapse">
+            <thead>
+              <tr class="bg-slate-100 uppercase font-bold text-center">
+                <th class="border border-slate-300 px-2 py-2 w-10">NO</th>
+                ${schema.columns.map(c => `<th class="border border-slate-300 px-2 py-2 text-left">${c.label}</th>`).join("")}
+                <th class="no-print border border-slate-300 px-2 py-2 w-16 text-center">AKSI</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${filtered.length === 0
+                ? `<tr><td colspan="${schema.columns.length + 2}" class="border border-slate-300 px-4 py-6 text-center text-slate-400 font-semibold">BELUM ADA DATA PADA PERIODE / FILTER INI</td></tr>`
+                : filtered.map((row, idx) => `
+                  <tr class="hover:bg-slate-50">
+                    <td class="border border-slate-300 px-2 py-1.5 text-center">${idx + 1}</td>
+                    ${schema.columns.map(c => {
+                      const val = row[c.key];
+                      if (c.type === "money") {
+                        return `<td class="border border-slate-300 px-2 py-1.5 text-right font-semibold whitespace-nowrap">${formatRupiah(val)}</td>`;
+                      }
+                      if (c.type === "gol") {
+                        return `<td class="border border-slate-300 px-2 py-1.5 text-center">${renderGolBadge(val)}</td>`;
+                      }
+                      return `<td class="border border-slate-300 px-2 py-1.5 uppercase">${val ?? "-"}</td>`;
+                    }).join("")}
+                    <td class="no-print border border-slate-300 px-2 py-1.5 text-center">
+                      <button onclick="deleteRecord('${modKey}', ${row._idx})" title="Hapus Baris" class="text-rose-600 hover:text-rose-800 p-1">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                      </button>
+                    </td>
+                  </tr>
+                `).join("")
+              }
+              ${schema.sumField ? `
+                <tr class="total-row bg-slate-200 font-extrabold">
+                  <td colspan="${schema.columns.findIndex(c => c.key === schema.sumField) + 1}" class="border border-slate-400 px-3 py-2 text-center uppercase">T O T A L (${filtered.length} SR)</td>
+                  <td class="border border-slate-400 px-2 py-2 text-right whitespace-nowrap">${formatRupiah(totalSum)}</td>
+                  <td colspan="${schema.columns.length - schema.columns.findIndex(c => c.key === schema.sumField)}" class="border border-slate-400"></td>
+                </tr>
+              ` : ""}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 8. INPUT DATA BARU & HAPUS DATA
+    // =========================================================================
+    function openFormModal() {
+      const schema = MODULE_SCHEMAS[activeTab];
+      if (!schema) return;
+      document.getElementById("modalTitle").textContent = "INPUT DATA BARU — " + MODULES.find(m => m.id === activeTab).title;
+
+      const form = document.getElementById("dynamicForm");
+      form.innerHTML = schema.columns.map(c => {
+        if (c.key === "daerah") {
+          return `
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">${c.label}</label>
+              <select name="daerah" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-bold">
+                ${DAERAH_LIST.map(d => `<option value="${d.nama}">${d.nama}</option>`).join("")}
+              </select>
+            </div>
+          `;
+        }
+        if (c.key === "gol" || c.key === "golLama" || c.key === "golBaru") {
+          return `
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">${c.label}</label>
+              <select name="${c.key}" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-bold">
+                ${GOLONGAN_LIST.map(g => `<option value="${g.kode}">${g.singkat} — ${g.nama}</option>`).join("")}
+              </select>
+            </div>
+          `;
+        }
+        if (c.key.toLowerCase().includes("tgl") || c.key === "tanggal") {
+          return `
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">${c.label}</label>
+              <input type="date" name="${c.key}" required class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+            </div>
+          `;
+        }
+        if (c.type === "money") {
+          return `
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">${c.label}</label>
+              <input type="number" name="${c.key}" value="0" required class="w-full border border-slate-300 rounded-lg px-3 py-2 font-bold" />
+            </div>
+          `;
+        }
+        return `
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">${c.label}</label>
+            <input type="text" name="${c.key}" required class="uppercase-input w-full border border-slate-300 rounded-lg px-3 py-2" />
+          </div>
+        `;
+      }).join("") + `
+        <div class="pt-3 flex justify-end gap-2 border-t">
+          <button type="button" onclick="closeAddModal()" class="px-4 py-2 rounded-lg border border-slate-300 font-bold text-slate-600">BATAL</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-blue-900 text-white font-bold">SIMPAN DATA</button>
+        </div>
+      `;
+
+      document.getElementById("addModal").classList.remove("hidden");
+      document.getElementById("addModal").classList.add("flex");
+    }
+
+    function closeAddModal() {
+      document.getElementById("addModal").classList.add("hidden");
+      document.getElementById("addModal").classList.remove("flex");
+    }
+
+    function saveRecord(e) {
+      e.preventDefault();
+      const formData = new FormData(e.target);
+      const schema = MODULE_SCHEMAS[activeTab];
+      const newObj = {};
+      schema.columns.forEach(c => {
+        const raw = formData.get(c.key);
+        newObj[c.key] = c.type === "money" ? Number(raw || 0) : String(raw || "").toUpperCase();
+      });
+
+      const data = getCurrentMonthData();
+      data[activeTab].push(newObj);
+      saveAppState();
+      closeAddModal();
+      renderActiveTab();
+    }
+
+    function deleteRecord(modKey, idx) {
+      if (!confirm("Hapus baris data ini? Rekap posisi SR & Langganan akan menyesuaikan otomatis.")) return;
+      const data = getCurrentMonthData();
+      data[modKey].splice(idx, 1);
+      saveAppState();
+      renderActiveTab();
+    }
+
+    // =========================================================================
+    // 9. PENGATURAN PEJABAT PENANDATANGAN
+    // =========================================================================
+    function openSettingsModal() {
+      const s = appState.signers;
+      document.getElementById("setTglCetak").value = s.tglCetak;
+      document.getElementById("setNamaDirektur").value = s.namaDirektur;
+      document.getElementById("setJabatanDirektur").value = s.jabatanDirektur;
+      document.getElementById("setNamaKabag").value = s.namaKabag;
+      document.getElementById("setNikKabag").value = s.nikKabag;
+      document.getElementById("setNamaHumas").value = s.namaHumas;
+      document.getElementById("setNikHumas").value = s.nikHumas;
+      document.getElementById("setNamaPelayanan").value = s.namaPelayanan;
+      document.getElementById("setNikPelayanan").value = s.nikPelayanan;
+      document.getElementById("setNamaBacaMeter").value = s.namaBacaMeter;
+      document.getElementById("setNikBacaMeter").value = s.nikBacaMeter;
+
+      document.getElementById("settingsModal").classList.remove("hidden");
+      document.getElementById("settingsModal").classList.add("flex");
+    }
+
+    function closeSettingsModal() {
+      document.getElementById("settingsModal").classList.add("hidden");
+      document.getElementById("settingsModal").classList.remove("flex");
+    }
+
+    function saveSettings(e) {
+      e.preventDefault();
+      appState.signers = {
+        tglCetak: document.getElementById("setTglCetak").value,
+        namaDirektur: document.getElementById("setNamaDirektur").value,
+        jabatanDirektur: document.getElementById("setJabatanDirektur").value,
+        namaKabag: document.getElementById("setNamaKabag").value,
+        nikKabag: document.getElementById("setNikKabag").value,
+        namaHumas: document.getElementById("setNamaHumas").value,
+        nikHumas: document.getElementById("setNikHumas").value,
+        namaPelayanan: document.getElementById("setNamaPelayanan").value,
+        nikPelayanan: document.getElementById("setNikPelayanan").value,
+        namaBacaMeter: document.getElementById("setNamaBacaMeter").value,
+        nikBacaMeter: document.getElementById("setNikBacaMeter").value
+      };
+      saveAppState();
+      closeSettingsModal();
+      updateHeaderAndPrintMeta();
+    }
+
+    // =========================================================================
+    // 10. IMPOR & EKSPOR EXCEL (.XLSX)
+    // =========================================================================
+    function handleExcelUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const wb = XLSX.read(new Uint8Array(e.target.result), { type: "array" });
+          const data = getCurrentMonthData();
+
+          if (wb.Sheets["JUAL SESUAI TARIF"]) {
+            const rows = XLSX.utils.sheet_to_json(wb.Sheets["JUAL SESUAI TARIF"], { header: 1 });
+            let currentDaerah = null;
+            rows.forEach(r => {
+              const colB = String(r[1] || "").trim().toUpperCase();
+              const foundDaerah = DAERAH_LIST.find(d => d.nama === colB);
+              if (foundDaerah) {
+                currentDaerah = foundDaerah.nama;
+              } else if (currentDaerah && colB) {
+                const golMap = {
+                  "NON NIAGA A": "NN.A", "NON NIAGA B": "NN.B",
+                  "NIAGA A": "N.A", "NIAGA B": "N.B", "NIAGA C": "N.C",
+                  "SOSIAL / HU / KU": "SO", "INDUSTRI": "IN"
+                };
+                if (golMap[colB]) {
+                  data.jualTarif[currentDaerah][golMap[colB]] = {
+                    sr: Number(r[3] || 0),
+                    m3: Number(r[4] || 0),
+                    rp: Number(r[5] || 0)
+                  };
+                }
+              }
+            });
+          }
+
+          saveAppState();
+          renderActiveTab();
+          alert(`File "${file.name}" berhasil dibaca dan disinkronkan ke sistem!`);
+        } catch (err) {
+          alert("Terjadi kesalahan membaca file Excel: " + err.message);
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function exportCurrentExcel() {
+      const data = getCurrentMonthData();
+      const calc = computeFullReport();
+      const wb = XLSX.utils.book_new();
+
+      // 1. Sheet POSISI LANGGANAN
+      const posRows = [
+        ["LAPORAN POSISI LANGGANAN — PERUMDA TIRTA INDRAGIRI"],
+        [`BULAN : ${calc.bulan} ${calc.tahun}`],
+        [],
+        ["NO", "DAERAH PELAYANAN", "NNA", "NNB", "NA", "NB", "NC", "SOSIAL", "INDUSTRI", "AKTIF", "TIDAK AKTIF", "BEREKENING", "TAK BEREKENING", "PEMAKAIAN (M3)", "RUPIAH (Rp.)"]
+      ];
+      calc.posisiLangganan.forEach(r => {
+        posRows.push([r.no, r.daerah, r.nn_a, r.nn_b, r.niaga_a, r.niaga_b, r.niaga_c, r.sosial, r.industri, r.aktif, r.tidak_aktif, r.berekening, r.tak_berekening, r.m3, r.rp]);
+      });
+      const t = calc.totPosisi;
+      posRows.push(["", "TOTAL", t.nn_a, t.nn_b, t.niaga_a, t.niaga_b, t.niaga_c, t.sosial, t.industri, t.aktif, t.tidak_aktif, t.berekening, t.tak_berekening, t.m3, t.rp]);
+      posRows.push([]);
+      posRows.push(["", "Diketahui Oleh,", "", "", "", "", "", "", "Dibuat Oleh,"]);
+      posRows.push(["", appState.signers.jabatanDirektur, "", "", "", "", "", "", "Kabag Hubungan Langganan"]);
+      posRows.push([], [], []);
+      posRows.push(["", appState.signers.namaDirektur, "", "", "", "", "", "", appState.signers.namaKabag]);
+      posRows.push(["", "PERUMDA TIRTA INDRAGIRI", "", "", "", "", "", "", appState.signers.nikKabag]);
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(posRows), "POSISI LANGGANAN");
+
+      // 2. Sheet POSISI SR (Bulan Ini + Akumulasi s/d Bulan Ini)
+      const srRows = [
+        ["REKAPITULASI POSISI SAMBUNGAN RUMAH (SR)"],
+        [`BULAN : ${calc.bulan} ${calc.tahun}`],
+        [],
+        ["A. MUTASI POSISI SR BULAN INI"],
+        ["NO", "GOLONGAN PELANGGAN", "AWAL BULAN", "SAMB. BARU", "SAMBUNG KEMBALI", "PUTUS TOTAL", "ALIH STATUS", "AKHIR BULAN"]
+      ];
+      GOLONGAN_LIST.forEach((g, idx) => {
+        const s = calc.srKonsolidasi[g.kode];
+        srRows.push([idx + 1, `${g.nama} (${g.singkat})`, s.awal, s.baru, s.pKembali, s.putus, s.alihStatus, s.akhir]);
+      });
+      srRows.push([]);
+      srRows.push([`B. POSISI SR SAMPAI DENGAN BULAN INI (${calc.ytdStartMonthName} S/D ${calc.bulan} ${calc.tahun})`]);
+      srRows.push(["NO", "GOLONGAN PELANGGAN", `AWAL (${calc.ytdStartMonthName})`, "SAMB. BARU", "PUTUS TOTAL", "SAMBUNG KEMBALI", "ALIH STATUS", "POSISI SR S/D BULAN INI"]);
+      GOLONGAN_LIST.forEach((g, idx) => {
+        const s = calc.srYtdKonsolidasi[g.kode];
+        srRows.push([idx + 1, `${g.nama} (${g.singkat})`, s.awal, s.baru, s.putus, s.pKembali, s.alihStatus, s.akhir]);
+      });
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(srRows), "POSISI SR");
+
+      // 3. Sheet JUAL SESUAI TARIF
+      const jualRows = [
+        ["PENJUALAN AIR MENURUT GOLONGAN TARIF (KONSOLIDASI)"],
+        [`BULAN : ${calc.bulan} ${calc.tahun}`],
+        [],
+        ["NO", "GOLONGAN LANGGANAN", "JUMLAH LANGGANAN", "PEMAKAIAN (M3)", "JUMLAH RUPIAH (Rp.)"]
+      ];
+      GOLONGAN_LIST.forEach((g, idx) => {
+        const j = calc.jualKonsolidasi[g.kode];
+        jualRows.push([idx + 1, `${g.nama} (${g.singkat})`, j.sr, j.m3, j.rp]);
+      });
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(jualRows), "JUAL SESUAI TARIF");
+
+      // 4. Sheet Operasional Lainnya
+      const sheetNames = {
+        sambBaru: "SAMB BARU", putusSementara: "PUTUS SEMENTARA", putusTotal: "PUTUS TOTAL",
+        balikNama: "B NAMA", pindah: "PINDAH", aktifKembali: "AKTIF KEMBALI",
+        sambKembali: "S. KEMBALI", gantiMeter: "G.METER", aduan: "ADUAN",
+        ubahTarif: "UBAH TARIF", koreksi: "KOREKSI"
+      };
+      Object.keys(sheetNames).forEach(key => {
+        const ws = XLSX.utils.json_to_sheet(data[key]);
+        XLSX.utils.book_append_sheet(wb, ws, sheetNames[key]);
+      });
+
+      XLSX.writeFile(wb, `LAPORAN_HUB_LANGGANAN_${calc.bulan}_${calc.tahun}.xlsx`);
+    }
+
+    function resetAllData() {
+      if (!confirm("Kembalikan seluruh data ke kondisi default Laporan Nopember 2026?")) return;
+      localStorage.removeItem(APP_STORAGE_KEY);
+      appState = loadAppState();
+      document.getElementById("periodeBulan").value = "NOPEMBER";
+      document.getElementById("periodeTahun").value = "2026";
+      saveAppState();
+      updateHeaderAndPrintMeta();
+      renderActiveTab();
+    }
+
+    // =========================================================================
+    // 11. INISIALISASI APLIKASI
+    // =========================================================================
+    (function init() {
+      const [tahun, bulan] = appState.activePeriodKey.split("-");
+      document.getElementById("periodeBulan").value = bulan;
+      document.getElementById("periodeTahun").value = tahun;
+      populateWilayahFilter();
+      syncAnnualFromCurrentMonth();
+      renderNavTabs();
+      updateHeaderAndPrintMeta();
+      renderActiveTab();
+    })();
+  </script>
+</body>
+</html>
